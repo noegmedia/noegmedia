@@ -96,7 +96,7 @@ for (const { slug, meta, cuerpo } of articulos) {
   const tags      = meta.tags      || '';
   const imagen    = meta.imagen    || '';   // ruta desde la raíz: /img/blog/foto.jpg
   const canonical = `https://www.noegmedia.es/blog/${slug}.html`;
-    const imgOG = imagen ? `https://www.noegmedia.es${imagen}` : 'https://www.noegmedia.es/img/og-image.jpg';
+  const imgOG = imagen ? `https://www.noegmedia.es${imagen}` : 'https://www.noegmedia.es/img/og-image.jpg';
 
   const schema = JSON.stringify({
     "@context": "https://schema.org",
@@ -127,12 +127,11 @@ for (const { slug, meta, cuerpo } of articulos) {
   <meta property="og:type" content="article">
   <meta property="og:url" content="${canonical}">
   <meta property="og:locale" content="es_ES">
-    <meta property="og:image" content="${imgOG}">
-  <meta property="og:site_name" content="NoéGMedia">
+  <meta property="og:image" content="${imgOG}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="${imgOG}">
   <meta name="twitter:title" content="${titulo.replace(/"/g,'&quot;')} — NoéGMedia">
   <meta name="twitter:description" content="${resumen.replace(/"/g,'&quot;')}">
+  <meta name="twitter:image" content="${imgOG}">
   <link rel="canonical" href="${canonical}">
   <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <title>${titulo} — NoéGMedia</title>
@@ -149,7 +148,7 @@ for (const { slug, meta, cuerpo } of articulos) {
     a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 
     .nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 3rem;display:flex;align-items:center;justify-content:space-between;background:rgba(0,92,58,0.97);backdrop-filter:blur(12px);box-shadow:0 1px 0 rgba(0,0,0,0.15)}
-    .nav-logo{height:32px}.nav-links{display:flex;align-items:center;gap:2.5rem;list-style:none}
+    .nav-logo{height:32px;filter:brightness(0) invert(1)}.nav-links{display:flex;align-items:center;gap:2.5rem;list-style:none}
     .nav-links a{font-size:0.9rem;font-weight:500;color:rgba(255,255,255,0.8);transition:color var(--t)}.nav-links a:hover,.nav-links a.activo{color:#fff}
     .nav-contacto{font-size:0.85rem;font-weight:600;padding:0.55rem 1.4rem;border-radius:100px;border:1.5px solid rgba(255,255,255,0.4);color:#fff;transition:all var(--t)}.nav-contacto:hover{background:rgba(255,255,255,0.15);border-color:#fff}
     .burger{display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:4px}.burger span{display:block;width:22px;height:1.5px;background:#fff}
@@ -205,6 +204,7 @@ for (const { slug, meta, cuerpo } of articulos) {
   <ul class="nav-links">
     <li><a href="../index.html">Inicio</a></li>
     <li><a href="../blog.html" class="activo">Blog</a></li>
+    <li><a href="../musica.html">Música</a></li>
     <li><a href="../sobre-noegmedia.html">Sobre NoéGMedia</a></li>
     <li><a href="../index.html#contacto" class="nav-contacto">Contacto</a></li>
   </ul>
@@ -214,6 +214,7 @@ for (const { slug, meta, cuerpo } of articulos) {
   <button class="nav-mobile-close" id="close-nav">cerrar ✕</button>
   <a href="../index.html">Inicio</a>
   <a href="../blog.html">Blog</a>
+  <a href="../musica.html">Música</a>
   <a href="../sobre-noegmedia.html">Sobre NoéGMedia</a>
   <a href="../index.html#contacto">Contacto</a>
 </div>

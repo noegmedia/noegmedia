@@ -167,7 +167,11 @@
 
     @media(max-width:640px){.sidebar{width:100%;position:absolute;height:calc(100% - 52px - 28px);z-index:5}.sidebar.collapsed{transform:translateX(-100%)}.fm-grid{grid-template-columns:1fr}.md-preview{display:none!important}}
     *{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
-  </style>
+  
+.mobile-fab{display:none;position:fixed;bottom:40px;right:16px;z-index:50;width:52px;height:52px;border-radius:50%;background:var(--green);color:white;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(0,122,77,0.45);align-items:center;justify-content:center;font-size:20px;transition:var(--transition)}
+.mobile-fab:active{transform:scale(0.93);background:var(--green-dark)}
+@media(max-width:640px){.mobile-fab{display:flex}.topbar-badge,.topbar-divider,.topbar-title{display:none}}
+</style>
 </head>
 <body>
 
@@ -195,11 +199,11 @@
     <div class="topbar-divider"></div>
     <div class="topbar-title" id="topbar-title">Selecciona o crea un artículo</div>
     <div class="topbar-actions">
-      <button class="btn btn-sm btn-ghost" onclick="newArticle()">🆕</button>
-      <button class="btn btn-sm btn-delete" onclick="confirmDelete()" id="delete-btn" style="display:none">🗑</button>
-      <button class="btn btn-sm btn-primary" onclick="saveArticle()" id="save-btn" disabled>
+      <button class="btn btn-sm btn-ghost" onclick="newArticle()" title="Nuevo artículo">＋</button>
+      <button class="btn btn-sm btn-delete" onclick="confirmDelete()" id="delete-btn" style="display:none" title="Eliminar">🗑</button>
+      <button class="btn btn-sm btn-primary" onclick="saveArticle()" id="save-btn" disabled title="Publicar">
         <div class="spinner" id="save-spinner"></div>
-        <span id="save-label">💾</span>
+        <span id="save-label">✓</span>
       </button>
     </div>
   </div>
@@ -235,6 +239,7 @@
         <!-- META -->
         <div class="frontmatter-panel active" id="panel-meta">
           <div class="fm-grid">
+            <div class="fm-field full"><label class="fm-label">Sección</label><select class="fm-select" id="fm-seccion" onchange="onSeccionChange()"><option value="blog">Blog</option><option value="musica">Música</option></select></div>
             <div class="fm-field full">
               <label class="fm-label">Título *</label>
               <input class="fm-input" type="text" id="fm-titulo" placeholder="Título del artículo" oninput="onFieldChange()"/>
@@ -244,7 +249,7 @@
               <select class="fm-select" id="fm-categoria" onchange="onFieldChange()">
                 <option value="Audiovisual">Audiovisual</option>
                 <option value="Opinión">Opinión</option>
-                <option value="Noticias NoéGMedia">Noticias de NoéGMedia</option>
+                <option value="Noticias">Noticias</option>
               </select>
             </div>
             <div class="fm-field">
@@ -287,6 +292,14 @@
             <div class="fm-field">
               <label class="fm-label">Tags (separados por comas)</label>
               <input class="fm-input" type="text" id="fm-tags" placeholder="streaming, multicámara, marbella" oninput="onFieldChange()"/>
+            </div>
+            <div id="campos-musica" class="fm-grid" style="display:none;grid-column:1/-1">
+              <div class="fm-field"><label class="fm-label">Género</label><input class="fm-input" id="fm-genero" placeholder="Pop, Rock, Balada…" oninput="onFieldChange()"/></div>
+              <div class="fm-field"><label class="fm-label">YouTube (el reproductor sale de aquí)</label><input class="fm-input" id="fm-youtube" placeholder="https://youtu.be/…" oninput="onFieldChange()"/></div>
+              <div class="fm-field"><label class="fm-label">Spotify</label><input class="fm-input" id="fm-spotify" placeholder="https://open.spotify.com/track/…" oninput="onFieldChange()"/></div>
+              <div class="fm-field"><label class="fm-label">TikTok</label><input class="fm-input" id="fm-tiktok" placeholder="https://tiktok.com/…" oninput="onFieldChange()"/></div>
+              <div class="fm-field"><label class="fm-label">Instagram</label><input class="fm-input" id="fm-instagram" placeholder="https://instagram.com/…" oninput="onFieldChange()"/></div>
+              <div class="fm-field"><label class="fm-label">Audio alternativo (Soundcloud/Spotify, opcional)</label><input class="fm-input" id="fm-audio" placeholder="https://…" oninput="onFieldChange()"/></div>
             </div>
             <div class="fm-field">
               <label class="fm-label">Slug (URL)</label>
@@ -351,10 +364,14 @@
   </div>
 </div>
 
+<button class="mobile-fab" id="mobile-fab" onclick="saveArticle()" title="Guardar">
+  <div class="spinner" id="fab-spinner"></div>
+  <span id="fab-label">💾</span>
+</button>
 <div id="toast-container"></div>
 
 <script>
-const EMOJIS = ['🎬','📰','🖊️'];
+const EMOJIS = ['📡','🎬','🎙️','📷','💻','🎨','📺','🎞️','🌊','🚀','✦','🎥','📱','🎤','🏔️','🌅'];
 function initEmojiGrid() {
   const grid = document.getElementById('emoji-grid');
   grid.innerHTML = EMOJIS.map(e => `<button class="emoji-opt" onclick="selectEmoji('${e}')">${e}</button>`).join('');
@@ -409,10 +426,13 @@ if (STATE.token&&STATE.user&&STATE.repo) { document.getElementById('gh-token').v
 
 async function loadArticles() {
   try {
-    const files = await ghListDir('blog');
-    STATE.articles = files.filter(f=>f.name.endsWith('.md')&&!f.name.startsWith('_'));
+    const [blog, musica] = await Promise.all([ ghListDir('blog'), ghListDir('musica').catch(() => []) ]);
+    STATE.articles = [...blog, ...musica].filter(f => f.name.endsWith('.md') && !f.name.startsWith('_'));
     renderArticleList();
-  } catch(e) { showToast('Error cargando artículos: '+e.message,'error'); document.getElementById('article-list').innerHTML='<div class="article-list-empty">No se pudo cargar la carpeta <code>blog/</code></div>'; }
+  } catch(e) {
+    showToast('Error cargando artículos: ' + e.message, 'error');
+    document.getElementById('article-list').innerHTML = '<div class="article-list-empty">No se pudo cargar la carpeta <code>blog/</code></div>';
+  }
 }
 
 function renderArticleList(filter='') {
@@ -421,7 +441,7 @@ function renderArticleList(filter='') {
   if (!items.length) { list.innerHTML='<div class="article-list-empty">Sin artículos aún.<br/>Pulsa "+ Nuevo" para crear el primero.</div>'; return; }
   list.innerHTML=items.map(a=>{
     const isActive=STATE.currentFile===a.path;
-    return `<div class="article-item ${isActive?'active':''}" onclick="openArticle('${a.path}','${a.name}')"><div class="article-item-cat">Blog</div><div class="article-item-title">${a.name.replace('.md','').replace(/-/g,' ')}</div><div class="article-item-meta">${a.name}</div></div>`;
+    return `<div class="article-item ${isActive?'active':''}" onclick="openArticle('${a.path}','${a.name}')"><div class="article-item-cat">${a.path.startsWith('musica')?'Música':'Blog'}</div><div class="article-item-title">${a.name.replace('.md','').replace(/-/g,' ')}</div><div class="article-item-meta">${a.name}</div></div>`;
   }).join('');
 }
 function filterArticles() { renderArticleList(document.getElementById('search-input').value); }
@@ -433,6 +453,10 @@ async function openArticle(path, name) {
     const content=decodeURIComponent(escape(atob(file.content.replace(/\n/g,''))));
     STATE.currentFile=path; STATE.currentSha=file.sha;
     parseAndLoad(content);
+    const enMusica = path.startsWith('musica/');
+    document.getElementById('fm-seccion').value = enMusica ? 'musica' : 'blog';
+    onSeccionChange();
+    if (enMusica) parseMusica(content);
     showEditor();
     document.getElementById('topbar-title').textContent=name.replace('.md','');
     document.getElementById('delete-btn').style.display='';
@@ -465,6 +489,7 @@ function parseAndLoad(raw) {
 function syncEmojiGrid() { const c=document.getElementById('fm-emoji').value; document.querySelectorAll('.emoji-opt').forEach(b=>b.classList.toggle('selected',b.textContent===c)); }
 
 function newArticle() {
+  document.getElementById('fm-seccion').value='blog'; document.getElementById('campos-musica').style.display='none'; document.getElementById('fm-categoria').closest('.fm-field').style.display='';
   if (STATE.unsaved&&!confirm('Tienes cambios sin guardar. ¿Continuar?')) return;
   STATE.currentFile=null; STATE.currentSha=null; STATE.unsaved=false; STATE.imagenRuta='';
   const today=new Date().toISOString().split('T')[0];
@@ -579,6 +604,11 @@ function buildMarkdown() {
   if (imagen) fm+=`imagen: ${imagen}\n`;
   fm+=`emoji: "${emoji}"\n`;
   if (tags)  fm+=`tags: "${tags}"\n`;
+  if (seccionActual()==='musica') {
+    const genero = document.getElementById('fm-genero').value.trim();
+    if (genero) fm+=`genero: "${genero}"\n`;
+    ['audio','spotify','youtube','tiktok','instagram'].forEach(k=>{ const v=document.getElementById('fm-'+k).value.trim(); if(v) fm+=`${k}: "${v}"\n`; });
+  }
   if (slug)  fm+=`slug: ${slug}\n`;
   fm+=`publicado: ${STATE.isPublicado}\n---\n\n${body}`;
   return { md:fm, slug };
@@ -594,7 +624,7 @@ async function saveArticle() {
   if (!titulo) { showToast('Añade un título antes de guardar','warning'); switchTab('meta'); return; }
   const {md,slug}=buildMarkdown();
   const filename=`${slug||titleToSlug(titulo)}.md`;
-  const path=`blog/${filename}`;
+  const path=`${seccionActual()==='musica'?'musica':'blog'}/${filename}`;
   const isNew=!STATE.currentFile;
   const message=isNew?`✍️ Nuevo artículo: ${titulo}`:`📝 Actualizar: ${titulo}`;
   setSaving(true);
@@ -643,10 +673,17 @@ function togglePublicado() { STATE.isPublicado=!STATE.isPublicado; updatePublica
 function updatePublicadoToggle() {
   document.getElementById('pub-toggle').classList.toggle('on',STATE.isPublicado);
   document.getElementById('pub-label').textContent=STATE.isPublicado?'Publicado ✓':'Borrador (no se publicará)';
-  document.getElementById('save-label').textContent=STATE.isPublicado?'Publicar':'Guardar borrador';
+  document.getElementById('save-btn').title=STATE.isPublicado?'Publicar':'Guardar borrador';
 }
 function enableSave() { document.getElementById('save-btn').disabled=false; }
-function setSaving(on) { document.getElementById('save-spinner').classList.toggle('visible',on); document.getElementById('save-label').style.display=on?'none':''; document.getElementById('save-btn').disabled=on; }
+function setSaving(on) {
+  document.getElementById('save-spinner').classList.toggle('visible',on);
+  document.getElementById('save-label').style.display=on?'none':'';
+  document.getElementById('save-btn').disabled=on;
+  const fl=document.getElementById('fab-label'), fs=document.getElementById('fab-spinner');
+  if(fl) fl.style.display=on?'none':'';
+  if(fs) fs.classList.toggle('visible',on);
+}
 function onFieldChange() { STATE.unsaved=true; updateSaveStatus(); enableSave(); const slugEl=document.getElementById('fm-slug'); const titulo=document.getElementById('fm-titulo').value; if (!slugEl.dataset.manual&&titulo) slugEl.value=titleToSlug(titulo); }
 document.getElementById('fm-slug').addEventListener('input',function(){this.dataset.manual='true';});
 function onEditorChange() { STATE.unsaved=true; updateSaveStatus(); updateWordCount(); enableSave(); if(STATE.splitView) document.getElementById('md-preview').innerHTML=renderMarkdown(document.getElementById('md-editor').value); }
@@ -661,6 +698,20 @@ function showToast(msg,type='success') { const c=document.getElementById('toast-
 document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveArticle();} if((e.ctrlKey||e.metaKey)&&e.key==='n'){e.preventDefault();newArticle();} });
 document.getElementById('gh-token').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 window.addEventListener('beforeunload',e=>{if(STATE.unsaved){e.preventDefault();e.returnValue='';}});
+
+function seccionActual(){ return document.getElementById('fm-seccion').value; }
+function onSeccionChange(){
+  const esMusica = seccionActual()==='musica';
+  document.getElementById('campos-musica').style.display = esMusica ? 'grid' : 'none';
+  document.getElementById('fm-categoria').closest('.fm-field').style.display = esMusica ? 'none' : '';
+  onFieldChange();
+}
+function parseMusica(raw){
+  const fm=(raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)||[])[1]||'';
+  const get=k=>{const m=fm.match(new RegExp(`^${k}:\\s*(.+)$`,'m'));return m?m[1].trim().replace(/^["']|["']$/g,''):'';};
+  document.getElementById('fm-genero').value=get('genero');
+  ['audio','spotify','youtube','tiktok','instagram'].forEach(k=>document.getElementById('fm-'+k).value=get(k));
+}
 </script>
 </body>
 </html>
