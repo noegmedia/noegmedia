@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- Configuración PWA Nativa para iPadOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TriCaster M1" />
+  <meta name="theme-color" content="#07090e" />
+  <title>TriCaster M1 Studio — Switcher Broadcast iPad Pro</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- hls.js como respaldo para navegadores sin HLS nativo (Safari iPadOS lo reproduce nativamente) -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* Bloqueo táctil nativo iPadOS: sin rebote, sin zoom accidental, respuesta inmediata */
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #07090e;
+      color: #f1f5f9;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 100dvh;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Botones hardware estilo NewTek TriCaster con relieve y retroiluminación LED */
+    .tc-btn {
+      transition: transform 0.05s ease, box-shadow 0.08s ease, background-color 0.08s ease;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 3px 0 #040508, 0 4px 8px rgba(0,0,0,0.7);
+    }
+    .tc-btn:active {
+      transform: translateY(2px) scale(0.985);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 1px 0 #040508;
+    }
+
+    .tc-pgm-active {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%) !important;
+      border-color: #fca5a5 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.7), inset 0 1px 0 rgba(255,255,255,0.4), 0 3px 0 #7f1d1d !important;
+    }
+    .tc-pvw-active {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important;
+      border-color: #86efac !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.6), inset 0 1px 0 rgba(255,255,255,0.4), 0 3px 0 #14532d !important;
+    }
+    .tc-me-active {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%) !important;
+      border-color: #7dd3fc !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 15px rgba(14, 165, 233, 0.6), inset 0 1px 0 rgba(255,255,255,0.4), 0 3px 0 #0c4a6e !important;
+    }
+    .tc-amber-active {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%) !important;
+      border-color: #fde68a !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 0 #78350f !important;
+    }
+    .tc-ftb-blink {
+      animation: ftbPulse 0.7s infinite alternate;
+    }
+    @keyframes ftbPulse {
+      from { background: #7f1d1d; border-color: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,0.4); }
+      to   { background: #ef4444; border-color: #ffffff; box-shadow: 0 0 22px rgba(239,68,68,0.95); }
+    }
+
+    /* T-Bar Vertical Táctil TriCaster */
+    .tbar-housing {
+      background: linear-gradient(90deg, #05070a 0%, #131823 50%, #05070a 100%);
+      box-shadow: inset 0 3px 14px rgba(0,0,0,0.95);
+    }
+    input[type="range"].tbar-fader {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      touch-action: none;
+    }
+    input[type="range"].tbar-fader::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 78px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #64748b 0%, #334155 46%, #0f172a 54%, #475569 100%);
+      border: 2px solid #e2e8f0;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.92), inset 0 1px 0 rgba(255,255,255,0.55);
+      cursor: ns-resize;
+    }
+    input[type="range"].tbar-fader::-moz-range-thumb {
+      width: 78px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #64748b 0%, #334155 46%, #0f172a 54%, #475569 100%);
+      border: 2px solid #e2e8f0;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.92);
+      cursor: ns-resize;
+    }
+
+    /* Sliders compactos táctiles */
+    input[type="range"].tc-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #0a0e17;
+      border: 1px solid #263144;
+      border-radius: 999px;
+      height: 7px;
+      touch-action: none;
+    }
+    input[type="range"].tc-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.85);
+      cursor: pointer;
+    }
+
+    /* LEDs de presencia de señal de audio */
+    .signal-led {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      transition: background-color 0.08s ease, box-shadow 0.08s ease;
+    }
+    .led-off {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+    }
+    .led-green {
+      background-color: #22c55e;
+      border: 1px solid #86efac;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.85), inset 0 1px 2px rgba(255,255,255,0.6);
+    }
+    .led-amber {
+      background-color: #f59e0b;
+      border: 1px solid #fde68a;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.9), inset 0 1px 2px rgba(255,255,255,0.6);
+    }
+    .led-red {
+      background-color: #ef4444;
+      border: 1px solid #fca5a5;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.95);
+    }
+
+    .safe-pad {
+      padding-top: max(0.4rem, env(safe-area-inset-top));
+      padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+      padding-left: max(0.5rem, env(safe-area-inset-left));
+      padding-right: max(0.5rem, env(safe-area-inset-right));
+    }
+  </style>
+</head>
+<body class="flex flex-col safe-pad overflow-x-hidden">
+
+  <!-- BOTÓN FLOTANTE DISCRETO PARA SALIR DEL MODO ESTUDIO -->
+  <button id="btnExitStudioMode" class="hidden fixed top-3 right-3 z-50 px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-slate-600 text-xs font-extrabold text-white shadow-2xl flex items-center gap-1.5">
+    <span>⛶</span>
+    <span>Mostrar Barra</span>
+  </button>
+
+  <!-- 1. CABECERA COMPACTA ESTILO TRICASTER -->
+  <header id="topHeader" class="bg-[#0f131c] border border-slate-800 rounded-xl px-3 py-2 mb-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+        <span class="font-black tracking-wider text-sm text-white uppercase">NEWTEK <span class="text-sky-400">TRICASTER</span> M1</span>
+      </div>
+      <span id="netStatusBadge" class="hidden sm:inline-block font-mono-tech text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-emerald-400">
+        HLS / USB-C READY · 60FPS
+      </span>
+      <span id="wakeLockIndicator" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-amber-950/70 border border-amber-600/40 text-amber-300">
+        ☀️ AWAKE
+      </span>
+    </div>
+
+    <!-- Reloj SMPTE en tiempo real con hora del sistema + Accesos rápidos -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 flex items-center gap-1.5">
+        <span class="text-[9px] font-extrabold text-sky-400 uppercase tracking-wider">SMPTE</span>
+        <span id="headerSmpteClock" class="font-mono-tech text-xs sm:text-sm font-extrabold text-white tracking-wider">00:00:00:00</span>
+      </div>
+
+      <button id="btnOpenSources" class="tc-btn px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-500/70 text-xs font-extrabold text-sky-200 flex items-center gap-1">
+        <span>🔌</span>
+        <span>Fuentes / Parcheo</span>
+      </button>
+
+      <button id="btnOpenCleanFeed" class="tc-btn px-2.5 py-1.5 rounded-lg bg-indigo-950 hover:bg-indigo-900 border border-indigo-500/60 text-xs font-bold text-indigo-200 hidden md:flex items-center gap-1">
+        <span>🖥️</span>
+        <span>Clean Feed</span>
+      </button>
+
+      <button id="btnToggleRec" class="tc-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-red-950 border border-slate-600 text-xs font-extrabold text-slate-100 flex items-center gap-1.5">
+        <span id="recLedDot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+        <span id="recBtnLabel">REC</span>
+      </button>
+
+      <button id="btnOpenPwaGuide" class="tc-btn px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-amber-300" title="Instalar como App Nativa en iPadOS">
+        iPad PWA
+      </button>
+
+      <button id="btnEnterStudioMode" class="tc-btn px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 border border-sky-400 text-xs font-black text-white flex items-center gap-1">
+        <span>⛶</span>
+        <span>Modo Estudio</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 flex flex-col gap-2 max-w-[1720px] w-full mx-auto">
+
+    <!-- 2. ZONA SUPERIOR DE MONITORES EN VIVO (M/E 1 | PREVIEW PVW | PROGRAM PGM) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-2">
+      
+      <!-- MONITOR M/E 1 -->
+      <div class="bg-[#0f131c] rounded-xl p-1.5 sm:p-2 border-2 border-sky-500/80 shadow-[0_0_18px_rgba(14,165,233,0.14)] flex flex-col gap-1">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-sky-600 text-white font-black text-[10px] tracking-wider">M/E 1</span>
+            <span id="meMonitorTitle" class="font-bold text-xs text-sky-300 truncate">MIX · CAM 3</span>
+          </div>
+          <span class="font-mono-tech text-[10px] text-slate-400">BANCO M/E</span>
+        </div>
+        <div class="relative w-full aspect-video bg-black rounded-lg overflow-hidden border border-slate-800">
+          <canvas id="meCanvas" width="1280" height="720" class="w-full h-full object-contain block"></canvas>
+        </div>
+      </div>
+
+      <!-- MONITOR PREVIEW (PVW) -->
+      <div class="bg-[#0f131c] rounded-xl p-1.5 sm:p-2 border-2 border-emerald-500/85 shadow-[0_0_18px_rgba(16,185,129,0.15)] flex flex-col gap-1">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-black text-[10px] tracking-wider">PVW</span>
+            <span id="pvwMonitorTitle" class="font-bold text-xs text-emerald-300 truncate">CAM 1 · SMPTE HD</span>
+          </div>
+          <span id="pvwPrevTranBadge" class="hidden font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500 text-emerald-300">
+            PREV TRAN
+          </span>
+        </div>
+        <div class="relative w-full aspect-video bg-black rounded-lg overflow-hidden border border-slate-800">
+          <canvas id="pvwCanvas" width="1280" height="720" class="w-full h-full object-contain block"></canvas>
+          <div class="pointer-events-none absolute inset-[8%] border border-white/15 rounded-sm"></div>
+        </div>
+      </div>
+
+      <!-- MONITOR PROGRAM (PGM / ON AIR) -->
+      <div class="bg-[#0f131c] rounded-xl p-1.5 sm:p-2 border-2 border-red-600 shadow-[0_0_24px_rgba(220,38,38,0.25)] flex flex-col gap-1">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-red-600 text-white font-black text-[10px] tracking-wider flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+              ON AIR
+            </span>
+            <span id="pgmMonitorTitle" class="font-bold text-xs text-red-300 truncate">CAM 2 · REJILLA</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <label class="flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer" title="Mostrar reloj SMPTE quemado en salida PGM">
+              <input id="chkBurnSmpte" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-sky-500 focus:ring-0" />
+              <span>TC PGM</span>
+            </label>
+            <span id="pgmRecPill" class="hidden font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-red-950 border border-red-500 text-red-300 animate-pulse">
+              ● REC <span id="pgmRecDuration">00:00</span>
+            </span>
+          </div>
+        </div>
+        <div class="relative w-full aspect-video bg-black rounded-lg overflow-hidden border border-slate-800">
+          <canvas id="pgmCanvas" width="1280" height="720" class="w-full h-full object-contain block"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 3. ZONA CENTRAL ERGONÓMICA ESTILO TRICASTER: BUSES APILADOS (IZQ) + TRANSICIONES & T-BAR (DER) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-2">
+
+      <!-- COLUMNA IZQUIERDA (8 cols): BUS M/E 1 JUSTO ENCIMA DEL BUS MAIN -->
+      <div class="lg:col-span-8 bg-[#0f131c] rounded-xl border border-slate-800 p-2.5 sm:p-3 flex flex-col justify-between gap-3 shadow-xl">
+        
+        <!-- BLOQUE SUPERIOR: BUS M/E 1 (M/E PGM arriba, M/E PVW abajo) -->
+        <div class="bg-slate-950/75 border border-sky-900/60 rounded-xl p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+              <span class="px-1.5 py-0.2 bg-sky-950 border border-sky-700 rounded text-[10px]">M/E 1</span>
+              <span id="meBusHeaderDesc">Sub-Mezclador & Efectos (MIX)</span>
+            </span>
+            <span class="text-[10px] font-mono-tech text-slate-400">Asignable en MAIN como [M/E 1]</span>
+          </div>
+
+          <!-- Fila M/E PGM -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span id="labelMePgmRow" class="text-[10px] font-extrabold uppercase tracking-wider text-red-400">M/E 1 PROGRAM (Bus A)</span>
+            </div>
+            <div id="mePgmBusContainer" class="grid grid-cols-6 gap-1.5">
+              <!-- Botones CAM 1..4, MEDIA, BLACK -->
+            </div>
+          </div>
+
+          <!-- Fila M/E PVW -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span id="labelMePvwRow" class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">M/E 1 PREVIEW (Bus B)</span>
+            </div>
+            <div id="mePvwBusContainer" class="grid grid-cols-6 gap-1.5">
+              <!-- Botones CAM 1..4, MEDIA, BLACK -->
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE INFERIOR: BUS MAIN (MAIN PROGRAM arriba, MAIN PREVIEW abajo) -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-black uppercase tracking-wider text-white">MAIN SWITCHER BUS (SALIDA MASTER)</span>
+            <span class="text-[10px] font-mono-tech text-slate-400">1..7 PVW | Espacio = CUT</span>
+          </div>
+
+          <!-- Fila MAIN PROGRAM -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-red-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-red-500"></span> MAIN PROGRAM (PGM)
+              </span>
+            </div>
+            <div id="mainPgmBusContainer" class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+              <!-- Botones CAM 1..4, MEDIA, BLACK, M/E 1 -->
+            </div>
+          </div>
+
+          <!-- Fila MAIN PREVIEW -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> MAIN PREVIEW (PVW)
+              </span>
+            </div>
+            <div id="mainPvwBusContainer" class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+              <!-- Botones CAM 1..4, MEDIA, BLACK, M/E 1 -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- COLUMNA DERECHA (4 cols): CONTROL M/E + TRANSICIONES MAIN & T-BAR VERTICAL ESTILO TRICASTER -->
+      <div class="lg:col-span-4 bg-[#0f131c] rounded-xl border border-slate-800 p-2.5 sm:p-3 flex flex-col justify-between gap-2.5 shadow-xl">
+        
+        <!-- SECCIÓN SUPERIOR DERECHA: CONTROL RÁPIDO DE M/E 1 -->
+        <div class="bg-slate-950/90 border border-sky-900/60 rounded-xl p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-black uppercase tracking-wider text-sky-400">M/E 1 MODO</span>
+            <div class="grid grid-cols-3 gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+              <button data-me-mode="MIX" class="me-mode-btn px-2 py-1 rounded text-[10px] font-black bg-sky-600 text-white">MIX</button>
+              <button data-me-mode="2BOX" class="me-mode-btn px-2 py-1 rounded text-[10px] font-black text-slate-400 hover:text-white">DOBLE CAJA</button>
+              <button data-me-mode="PIP" class="me-mode-btn px-2 py-1 rounded text-[10px] font-black text-slate-400 hover:text-white">GAFAS PiP</button>
+            </div>
+          </div>
+
+          <!-- Controles contextuales M/E 1 -->
+          <div id="meCtxMix" class="flex items-center justify-between pt-0.5">
+            <span class="text-[10px] text-slate-400">Transición M/E 1</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btnMeCut" class="tc-btn px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-black text-white">M/E CUT</button>
+              <button id="btnMeAuto" class="tc-btn px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-black text-sky-400">M/E AUTO</button>
+            </div>
+          </div>
+
+          <div id="meCtx2Box" class="hidden flex-col gap-1.5">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between text-[9px] font-bold text-slate-300">
+                  <span>Escala</span><span id="txt2BoxScale" class="font-mono-tech text-sky-400">92%</span>
+                </div>
+                <input id="rng2BoxScale" type="range" min="65" max="100" value="92" class="tc-slider w-full mt-1" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[9px] font-bold text-slate-300">
+                  <span>Crop Horiz.</span><span id="txt2BoxCrop" class="font-mono-tech text-sky-400">22%</span>
+                </div>
+                <input id="rng2BoxCrop" type="range" min="0" max="42" value="22" class="tc-slider w-full mt-1" />
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button id="btnSwapMe2Box" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-[10px] font-bold text-sky-300">⇄ Invertir Cajas A/B</button>
+            </div>
+          </div>
+
+          <div id="meCtxPip" class="hidden flex-col gap-1.5">
+            <div class="grid grid-cols-2 gap-2 items-center">
+              <div>
+                <div class="flex justify-between text-[9px] font-bold text-slate-300">
+                  <span>Tamaño Gafas</span><span id="txtPipSize" class="font-mono-tech text-sky-400">32%</span>
+                </div>
+                <input id="rngPipSize" type="range" min="18" max="55" value="32" class="tc-slider w-full mt-1" />
+              </div>
+              <div class="grid grid-cols-4 gap-1">
+                <button data-pip-pos="BR" class="pip-pos-btn py-1 rounded bg-sky-600 text-white text-[9px] font-black">Inf.D</button>
+                <button data-pip-pos="BL" class="pip-pos-btn py-1 rounded bg-slate-800 text-slate-300 text-[9px] font-black">Inf.I</button>
+                <button data-pip-pos="TR" class="pip-pos-btn py-1 rounded bg-slate-800 text-slate-300 text-[9px] font-black">Sup.D</button>
+                <button data-pip-pos="TL" class="pip-pos-btn py-1 rounded bg-slate-800 text-slate-300 text-[9px] font-black">Sup.I</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN INFERIOR DERECHA: TRANSICIONES MAIN + T-BAR VERTICAL A LA DERECHA -->
+        <div class="flex-1 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 flex items-stretch justify-between gap-2.5">
+          
+          <!-- Botonera de efectos y disparos (Izquierda del T-Bar) -->
+          <div class="flex-1 flex flex-col justify-between gap-2">
+            <div>
+              <span class="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">Efecto Transición</span>
+              <div class="grid grid-cols-3 gap-1">
+                <button data-main-fx="MIX" class="main-fx-btn tc-btn tc-amber-active py-1.5 rounded-lg border border-slate-700 text-[10px] font-black">MIX</button>
+                <button data-main-fx="DIP" class="main-fx-btn tc-btn bg-slate-800 text-slate-300 py-1.5 rounded-lg border border-slate-700 text-[10px] font-black">DIP</button>
+                <button data-main-fx="WIPE" class="main-fx-btn tc-btn bg-slate-800 text-slate-300 py-1.5 rounded-lg border border-slate-700 text-[10px] font-black">WIPE</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-1.5">
+              <select id="selMainSpeed" class="bg-slate-900 text-amber-400 font-mono-tech text-xs font-bold rounded-lg px-2 py-1.5 border border-slate-700 focus:outline-none">
+                <option value="500">0.5s</option>
+                <option value="1000" selected>1.0s</option>
+                <option value="2000">2.0s</option>
+              </select>
+
+              <button id="btnPrevTran" class="tc-btn flex-1 py-1.5 px-2 rounded-lg bg-slate-800 border border-slate-600 text-[10px] font-black text-emerald-300" title="Previsualizar capas DSK/KEY en monitor PVW">
+                PREV TRAN
+              </button>
+            </div>
+
+            <!-- CUT y AUTO grandes -->
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btnMainCut" class="tc-btn bg-slate-800 hover:bg-slate-700 text-white border border-slate-500 py-3 rounded-xl font-black text-sm tracking-wider">
+                CUT
+              </button>
+              <button id="btnMainAuto" class="tc-btn bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-500 py-3 rounded-xl font-black text-sm tracking-wider">
+                AUTO
+              </button>
+            </div>
+
+            <!-- FTB (Fade To Black de emergencia) -->
+            <button id="btnMasterFtb" class="tc-btn w-full py-1.5 rounded-lg bg-slate-900 border border-red-900/80 text-[11px] font-black tracking-widest text-red-400 uppercase">
+              FTB (FADE TO BLACK)
+            </button>
+          </div>
+
+          <!-- T-BAR VERTICAL DEDICADO EN EL EXTREMO DERECHO -->
+          <div class="w-24 flex flex-col items-center justify-between shrink-0">
+            <span class="text-[9px] font-black uppercase tracking-wider text-slate-400">T-BAR</span>
+            <div class="relative w-22 flex-1 my-1 min-h-[130px] tbar-housing rounded-2xl border border-slate-700 flex items-center justify-center">
+              <div class="absolute inset-y-3 left-2 flex flex-col justify-between text-[9px] font-mono-tech text-slate-500 pointer-events-none">
+                <span>100</span>
+                <span>50</span>
+                <span>0</span>
+              </div>
+              <div class="w-2 h-[80%] bg-black rounded-full border border-slate-800 pointer-events-none"></div>
+              <input id="mainTbarSlider" type="range" min="0" max="100" value="0"
+                class="tbar-fader absolute w-36 h-16 -rotate-90" aria-label="T-Bar Principal" />
+            </div>
+            <span id="txtTbarPct" class="font-mono-tech text-[10px] font-bold text-slate-300">0%</span>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 4. ZONA INFERIOR DE MÓDULOS DE PRODUCCIÓN (3 PANELES COMPACTOS) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-2">
+
+      <!-- PANEL 1 (3 cols): REPRODUCTOR DDR / MEDIA -->
+      <div class="lg:col-span-3 bg-[#0f131c] rounded-xl border border-slate-800 p-2.5 flex flex-col justify-between gap-2 shadow-xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+          <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span>🎞️</span> DDR · REPRODUCTOR MEDIA
+          </span>
+          <button id="btnDdrLoadFile" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-slate-200">
+            📁 Cargar Vídeo
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px]">
+          <span id="ddrClipName" class="font-bold text-slate-200 truncate max-w-[60%]">Loop Media (Generado)</span>
+          <span id="ddrTimeDisplay" class="font-mono-tech text-[10px] text-amber-300">00:00 / 00:00</span>
+        </div>
+
+        <!-- Barra de progreso táctil (Seek) -->
+        <input id="ddrSeekSlider" type="range" min="0" max="1000" value="0" class="tc-slider w-full" title="Buscar posición en vídeo MEDIA" />
+
+        <!-- Controles de transporte DDR: Rebobinar (-5s), Play/Pause, Stop, Avanzar (+5s), Loop -->
+        <div class="grid grid-cols-5 gap-1.5 pt-0.5">
+          <button id="btnDdrRew" class="tc-btn py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-black text-white" title="Rebobinar 5 segundos">
+            ⏪ -5s
+          </button>
+          <button id="btnDdrPlayPause" class="tc-btn py-2 rounded-lg bg-emerald-700 border border-emerald-400 text-xs font-black text-white" title="Play / Pause">
+            ⏯️
+          </button>
+          <button id="btnDdrStop" class="tc-btn py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-black text-white" title="Stop y volver a 00:00">
+            ⏹️
+          </button>
+          <button id="btnDdrFwd" class="tc-btn py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-black text-white" title="Avanzar 5 segundos">
+            +5s ⏩
+          </button>
+          <button id="btnDdrLoop" class="tc-btn tc-amber-active py-2 rounded-lg border border-slate-600 text-[10px] font-black text-white" title="Bucle continuo">
+            🔁 LOOP
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL 2 (6 cols): DSK (MOSCA / LOGO + RÓTULO) & CHROMA KEY -->
+      <div class="lg:col-span-6 bg-[#0f131c] rounded-xl border border-slate-800 p-2.5 flex flex-col justify-between gap-2 shadow-xl">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          
+          <!-- SUB-BLOQUE A: MOSCA / LOGO POR DSK + RÓTULO INFERIOR -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 flex flex-col justify-between gap-2">
+            <!-- Mosca / Logo DSK -->
+            <div class="flex flex-col gap-1.5 border-b border-slate-800/90 pb-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase tracking-wider text-sky-400">DSK 1 · MOSCA / LOGO</span>
+                <button id="btnBugOnAir" class="tc-btn px-2.5 py-1 rounded-md bg-slate-800 border border-slate-600 text-[10px] font-black text-slate-200">
+                  MOSCA ON AIR
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnUploadLogo" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-white shrink-0">
+                  🖼️ Subir PNG/SVG
+                </button>
+                <select id="selBugCorner" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[10px] text-slate-200">
+                  <option value="TR" selected>Sup. Der</option>
+                  <option value="TL">Sup. Izq</option>
+                  <option value="BR">Inf. Der</option>
+                  <option value="BL">Inf. Izq</option>
+                </select>
+                <input id="rngBugScale" type="range" min="40" max="160" value="95" class="tc-slider flex-1" title="Tamaño de la mosca" />
+              </div>
+            </div>
+
+            <!-- Rótulo Lower Third -->
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase tracking-wider text-amber-400">DSK 2 · RÓTULO INFERIOR</span>
+                <button id="btnLowerThirdOnAir" class="tc-btn px-2.5 py-1 rounded-md bg-slate-800 border border-slate-600 text-[10px] font-black text-slate-200">
+                  RÓTULO ON AIR
+                </button>
+              </div>
+              <div class="grid grid-cols-12 gap-1.5">
+                <input id="inpLtTitle" type="text" value="EN DIRECTO · ESTUDIO M1" placeholder="Titular"
+                  class="col-span-6 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold text-white focus:border-sky-500 focus:outline-none" />
+                <input id="inpLtSub" type="text" value="Realización Multicámara HD" placeholder="Subtítulo"
+                  class="col-span-4 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-200 focus:border-sky-500 focus:outline-none" />
+                <input id="inpLtAccent" type="color" value="#0284c7" title="Color acento rótulo"
+                  class="col-span-2 w-full h-7 rounded bg-slate-900 border border-slate-700 cursor-pointer" />
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-BLOQUE B: CHROMA KEY & CAPA DE SUPERPOSICIÓN -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">KEYER & CHROMA KEY</span>
+              <div class="flex items-center gap-1">
+                <button id="btnChromaActive" class="tc-btn px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-[10px] font-black text-slate-200">
+                  CHROMA: OFF
+                </button>
+                <button id="btnKeyOnAir" class="tc-btn px-2.5 py-1 rounded-md bg-slate-800 border border-slate-600 text-[10px] font-black text-slate-200">
+                  KEY ON AIR
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-1.5">
+              <select id="selKeySource" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold text-sky-300">
+                <option value="0">CAM 1</option>
+                <option value="1">CAM 2</option>
+                <option value="2">CAM 3</option>
+                <option value="3" selected>CAM 4</option>
+                <option value="4">MEDIA</option>
+                <option value="6">M/E 1</option>
+              </select>
+
+              <div class="flex items-center gap-1">
+                <button data-key-color="#00b140" class="key-color-preset px-2 py-1 rounded bg-[#00b140] border-2 border-white text-[9px] font-black text-white">VERDE</button>
+                <button data-key-color="#0047bb" class="key-color-preset px-2 py-1 rounded bg-[#0047bb] border border-slate-600 text-[9px] font-black text-white">AZUL</button>
+                <input id="inpKeyCustomColor" type="color" value="#00b140" class="w-7 h-6 rounded bg-slate-900 border border-slate-700 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <div>
+                <div class="flex justify-between text-[9px] font-bold text-slate-300">
+                  <span>Tolerancia</span><span id="txtKeyTol" class="font-mono-tech text-emerald-400">95</span>
+                </div>
+                <input id="rngKeyTol" type="range" min="15" max="210" value="95" class="tc-slider w-full mt-1" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[9px] font-bold text-slate-300">
+                  <span>Suavizado</span><span id="txtKeySoft" class="font-mono-tech text-emerald-400">35</span>
+                </div>
+                <input id="rngKeySoft" type="range" min="5" max="110" value="35" class="tc-slider w-full mt-1" />
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- PANEL 3 (3 cols): MONITORIZACIÓN DE AUDIO CON LEDs DE SEÑAL REAL (Web Audio AnalyserNode) -->
+      <div class="lg:col-span-3 bg-[#0f131c] rounded-xl border border-slate-800 p-2.5 flex flex-col justify-between gap-1.5 shadow-xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+          <span class="text-[11px] font-black uppercase tracking-wider text-emerald-400">🔊 AUDIO · SEÑAL REAL</span>
+          <span class="text-[9px] font-mono-tech text-slate-400">RMS LED · AFV / MUTE</span>
+        </div>
+
+        <div id="audioStripsContainer" class="grid grid-cols-6 gap-1 flex-1 items-stretch pt-0.5">
+          <!-- 5 canales (CAM 1..4, MEDIA) + MASTER generados por JS -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL DE PARCHEO DE FUENTES (USB-C, HLS .m3u8, VÍDEO LOCAL, PATRONES)   -->
+  <!-- ======================================================================= -->
+  <div id="sourcesPatchModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#121722] border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <div>
+          <h2 class="font-black text-sm sm:text-base uppercase tracking-wider text-white">🔌 Parcheo de Entradas de Vídeo</h2>
+          <p class="text-[11px] text-slate-400">Configura CAM 1–4 y MEDIA como cámara USB-C/UVC, URL HLS (.m3u8), vídeo local o señal de prueba</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnScanUsbCameras" class="tc-btn px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-extrabold text-white">
+            📷 Escanear Cámaras
+          </button>
+          <button id="btnCloseSourcesModal" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+        </div>
+      </div>
+
+      <div id="patchCardsGrid" class="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Tarjetas generadas dinámicamente por JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL GUÍA PWA IPADOS                                                   -->
+  <!-- ======================================================================= -->
+  <div id="pwaGuideModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#141924] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h3 class="font-black text-sm uppercase tracking-wider text-amber-400">📱 App Nativa en iPad Pro M1</h3>
+        <button id="btnClosePwaGuide" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <ol class="space-y-2 text-xs text-slate-200 list-decimal list-inside leading-relaxed">
+        <li>Abre este HTML en <strong>Safari</strong> en tu iPad Pro M1.</li>
+        <li>Pulsa el botón <strong>Compartir</strong> en la barra superior de Safari y elige <strong>"Añadir a pantalla de inicio"</strong>.</li>
+        <li>Lánzalo desde el icono del escritorio: se ejecutará a pantalla completa sin barras de Safari y con bloqueo de suspensión activo.</li>
+        <li>Usa el botón <strong>Modo Estudio</strong> para ocultar también la cabecera superior durante un directo.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIÓN -->
+  <div id="toastBanner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900/95 border border-slate-600 text-white px-4 py-2.5 rounded-full shadow-2xl text-xs font-semibold flex items-center gap-2">
+    <span id="toastIcon">ℹ️</span>
+    <span id="toastMessage">Mensaje del sistema</span>
+  </div>
+
+  <!-- INPUTS DE ARCHIVO OCULTOS -->
+  <input type="file" id="hiddenVideoPicker" accept="video/*" class="hidden" />
+  <input type="file" id="hiddenLogoPicker" accept="image/png,image/svg+xml,image/webp,image/jpeg" class="hidden" />
+
+  <script>
+    /**
+     * NEWTEK TRICASTER M1 STUDIO — Switcher Broadcast en un solo archivo HTML
+     * - Arquitectura ergonómica TriCaster: Bus M/E 1 encima del bus MAIN, T-Bar vertical a la derecha.
+     * - Reloj SMPTE (HH:MM:SS:FF) sincronizado con la hora actual del sistema (new Date()).
+     * - Reproductor DDR / MEDIA con Rebobinar (-5s), Play/Pause, Stop, Avanzar (+5s), Loop y Seek.
+     * - DSK integrado con Mosca/Logo PNG/SVG transparente + Rótulo Lower Third + Chroma Key en tiempo real.
+     * - LEDs de presencia de señal de audio real analizada por Web Audio API (AnalyserNode RMS).
+     */
+
+    // =========================================================================
+    // 1. DEFINICIÓN DE ENTRADAS Y ESTADO DEL SISTEMA
+    // =========================================================================
+    const SOURCES = [
+      { id: 'cam1',  short: 'CAM 1', name: 'SMPTE HD',    kind: 'pattern_smpte',  videoEl: null, stream: null, hls: null, deviceId: '', hlsUrl: '', fileName: '' },
+      { id: 'cam2',  short: 'CAM 2', name: 'REJILLA',     kind: 'pattern_grid',   videoEl: null, stream: null, hls: null, deviceId: '', hlsUrl: '', fileName: '' },
+      { id: 'cam3',  short: 'CAM 3', name: 'RADAR',       kind: 'pattern_radar',  videoEl: null, stream: null, hls: null, deviceId: '', hlsUrl: '', fileName: '' },
+      { id: 'cam4',  short: 'CAM 4', name: 'CHROMA TEST', kind: 'pattern_chroma', videoEl: null, stream: null, hls: null, deviceId: '', hlsUrl: '', fileName: '' },
+      { id: 'media', short: 'MEDIA', name: 'LOOP MEDIA',  kind: 'pattern_promo',  videoEl: null, stream: null, hls: null, deviceId: '', hlsUrl: '', fileName: '' },
+      { id: 'black', short: 'BLACK', name: 'BLACK',       kind: 'black',          videoEl: null, stream: null, hls: null, deviceId: '', hlsUrl: '', fileName: '' },
+      { id: 'me1',   short: 'M/E 1', name: 'M/E 1',       kind: 'me_bus',         videoEl: null, stream: null, hls: null, deviceId: '', hlsUrl: '', fileName: '' }
+    ];
+
+    const state = {
+      // Bus MAIN
+      mainPgm: 1,            // CAM 2 al aire
+      mainPvw: 0,            // CAM 1 en previo
+      mainFx: 'MIX',         // 'MIX' | 'DIP' | 'WIPE'
+      mainProgress: 0,       // 0..1
+      mainAutoRunning: false,
+      mainAutoStart: 0,
+      mainAutoDuration: 1000,
+      prevTranActive: false, // Previsualizar DSK/KEY en PVW
+      ftbActive: false,      // Fade To Black de emergencia
+
+      // Bus M/E 1
+      meMode: 'MIX',         // 'MIX' | '2BOX' | 'PIP'
+      mePgm: 2,              // CAM 3 (Bus A)
+      mePvw: 0,              // CAM 1 (Bus B)
+      meMixProgress: 0,
+      meAutoRunning: false,
+      meAutoStart: 0,
+      meAutoDuration: 800,
+      box2Scale: 0.92,
+      box2CropX: 0.22,
+      pipSize: 0.32,
+      pipCorner: 'BR',
+
+      // Reproductor DDR / MEDIA
+      ddrPlaying: true,
+      ddrLoop: true,
+      ddrSimTime: 0,
+      ddrSimDuration: 60,
+      isSeekingDdr: false,
+
+      // DSK 1 (Mosca / Logo) y DSK 2 (Rótulo Inferior)
+      bugOnAir: false,
+      bugCorner: 'TR',
+      bugScale: 0.95,
+      bugImage: null,
+      lowerThirdOnAir: false,
+
+      // Keyer & Chroma Key
+      keySource: 3,          // CAM 4 por defecto
+      keyOnAir: false,
+      chromaOn: false,
+      chromaRGB: { r: 0, g: 177, b: 64 },
+      chromaTolerance: 95,
+      chromaSoftness: 35,
+
+      // Hardware / Dispositivos / Grabación
+      detectedCameras: [],
+      pendingFileTargetIdx: null,
+      isRecording: false,
+      mediaRecorder: null,
+      recordedChunks: [],
+      recStartTime: 0,
+      cleanFeedWin: null,
+      cleanFeedCtx: null,
+      wakeLockObj: null
+    };
+
+    // Estado de Audio con AnalyserNode real para LEDs de presencia de señal
+    const audioChannels = SOURCES.slice(0, 5).map((s, idx) => ({
+      idx,
+      label: s.short,
+      afv: true,
+      muted: false,
+      gainNode: null,
+      analyser: null,
+      sourceNode: null,
+      timeDomainData: null
+    }));
+
+    let audioCtx = null;
+    let masterGainNode = null;
+    let masterAnalyser = null;
+    let masterTimeData = null;
+    let masterRecordDest = null;
+
+    // Contextos de los 3 monitores en tiempo real
+    const meCanvas = document.getElementById('meCanvas');
+    const meCtx = meCanvas.getContext('2d', { alpha: false });
+    const pvwCanvas = document.getElementById('pvwCanvas');
+    const pvwCtx = pvwCanvas.getContext('2d', { alpha: false });
+    const pgmCanvas = document.getElementById('pgmCanvas');
+    const pgmCtx = pgmCanvas.getContext('2d', { alpha: false });
+
+    // Buffers offscreen 1280x720
+    function createBuffer(w = 1280, h = 720, alpha = false) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return { canvas: c, ctx: c.getContext('2d', { alpha, willReadFrequently: alpha }) };
+    }
+    const bufMeA = createBuffer(1280, 720, false);
+    const bufMeB = createBuffer(1280, 720, false);
+    const bufMeOut = createBuffer(1280, 720, false);
+    const bufMainPgm = createBuffer(1280, 720, false);
+    const bufMainPvw = createBuffer(1280, 720, false);
+    const bufKeyRaw = createBuffer(1280, 720, false);
+
+    // Buffer 640x360 para Chroma Key a 60fps fluido en iPad Pro M1
+    const CHROMA_W = 640;
+    const CHROMA_H = 360;
+    const bufChroma = createBuffer(CHROMA_W, CHROMA_H, true);
+
+    // =========================================================================
+    // 2. UTILIDADES UI, RELOJ SMPTE DEL SISTEMA Y LOGO POR DEFECTO
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, icon = 'ℹ️') {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    /**
+     * Calcula el código de tiempo SMPTE HH:MM:SS:FF sincronizado con la hora actual del sistema.
+     */
+    function getSystemSmpteTimecode(fps = 30) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      const ff = String(Math.floor((now.getMilliseconds() / 1000) * fps)).padStart(2, '0');
+      return `${hh}:${mm}:${ss}:${ff}`;
+    }
+
+    function formatMinutesSeconds(sec) {
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(Math.floor(sec % 60)).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    /**
+     * Genera un logo SVG transparente de ejemplo precargado para la Mosca DSK
+     */
+    function initDefaultBugLogo() {
+      const svgMarkup = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="240" height="76" viewBox="0 0 240 76">
+          <rect x="2" y="2" width="236" height="72" rx="14" fill="rgba(10,15,28,0.86)" stroke="#38bdf8" stroke-width="3"/>
+          <circle cx="38" cy="38" r="14" fill="#ef4444"/>
+          <text x="64" y="47" font-family="Arial, sans-serif" font-weight="900" font-size="28" fill="#ffffff" letter-spacing="1">LIVE HD</text>
+        </svg>
+      `;
+      const img = new Image();
+      img.onload = () => { state.bugImage = img; };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+    }
+
+    async function requestWakeLock() {
+      const ind = document.getElementById('wakeLockIndicator');
+      if (!('wakeLock' in navigator)) {
+        ind.textContent = '☀️ MANUAL';
+        return;
+      }
+      try {
+        state.wakeLockObj = await navigator.wakeLock.request('screen');
+        ind.textContent = '☀️ AWAKE ON';
+        ind.className = 'font-mono-tech text-[10px] px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300';
+      } catch (e) {
+        ind.textContent = '☀️ STANDBY';
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') requestWakeLock();
+    });
+
+    // =========================================================================
+    // 3. GENERADORES DE SEÑALES DE PRUEBA Y RENDERIZADO DE FUENTES
+    // =========================================================================
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function renderTestSignal(ctx, src, elapsedSec, smpteStr) {
+      const w = 1280, h = 720;
+
+      if (src.kind === 'black') {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+        return;
+      }
+
+      if (src.kind === 'pattern_chroma') {
+        ctx.fillStyle = '#00b140';
+        ctx.fillRect(0, 0, w, h);
+
+        const floatY = Math.sin(elapsedSec * 2.4) * 8;
+        ctx.save();
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        roundRect(ctx, 840, 90 + floatY, 370, 175, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '800 18px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('● SEÑAL KEY / CHROMA', 868, 132 + floatY);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 30px Inter, sans-serif';
+        ctx.fillText('PLANO RECORTABLE', 868, 174 + floatY);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 17px "JetBrains Mono", monospace';
+        ctx.fillText(`CHROMA KEY · ${smpteStr}`, 868, 214 + floatY);
+        ctx.restore();
+        return;
+      }
+
+      if (src.kind === 'pattern_smpte') {
+        const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
+        const bw = w / 7;
+        for (let i = 0; i < 7; i++) {
+          ctx.fillStyle = bars[i];
+          ctx.fillRect(i * bw, 0, Math.ceil(bw), h * 0.68);
+        }
+        const sub = ['#0000c0', '#131313', '#c000c0', '#131313', '#00c0c0', '#131313', '#c0c0c0'];
+        for (let i = 0; i < 7; i++) {
+          ctx.fillStyle = sub[i];
+          ctx.fillRect(i * bw, h * 0.68, Math.ceil(bw), h * 0.08);
+        }
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(0, h * 0.76, w, h * 0.24);
+
+        const dotX = ((elapsedSec * 360) % (w - 200)) + 100;
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(dotX, h * 0.88, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawSignalPlate(ctx, `${src.name} · BARRAS SMPTE HD`, smpteStr);
+        return;
+      }
+
+      if (src.kind === 'pattern_grid') {
+        ctx.fillStyle = '#090f1d';
+        ctx.fillRect(0, 0, w, h);
+        const shift = (elapsedSec * 45) % 64;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        for (let x = shift; x < w; x += 64) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = shift; y < h; y += 64) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, 175, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const ang = elapsedSec * 2.4;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(w / 2, h / 2);
+        ctx.lineTo(w / 2 + Math.cos(ang) * 175, h / 2 + Math.sin(ang) * 175);
+        ctx.stroke();
+
+        drawSignalPlate(ctx, `${src.name} · REJILLA ESTUDIO`, smpteStr);
+        return;
+      }
+
+      if (src.kind === 'pattern_radar') {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#1e1b4b');
+        g.addColorStop(1, '#3b0764');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 4; i++) {
+          const r = (elapsedSec * 95 + i * 95) % 380;
+          ctx.strokeStyle = `rgba(244, 114, 182, ${(1 - r / 380) * 0.7})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        drawSignalPlate(ctx, `${src.name} · PLANO INVITADO`, smpteStr);
+        return;
+      }
+
+      // pattern_promo (DDR generado animado controlado por Play/Pause/Seek)
+      const ddrT = state.ddrSimTime;
+      const grad = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 740);
+      grad.addColorStop(0, '#065f46');
+      grad.addColorStop(1, '#022c22');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      const slide = (ddrT * 80) % 160;
+      for (let x = -200 + slide; x < w + 200; x += 160) {
+        ctx.fillRect(x, 0, 50, h);
+      }
+      drawSignalPlate(ctx, `DDR MEDIA · ${formatMinutesSeconds(ddrT)} / 01:00`, smpteStr);
+    }
+
+    function drawSignalPlate(ctx, title, smpteStr) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 12, 20, 0.85)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 2;
+      roundRect(ctx, 370, 308, 540, 104, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 26px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 640, 354);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 18px "JetBrains Mono", monospace';
+      ctx.fillText(`SMPTE ${smpteStr}`, 640, 388);
+      ctx.restore();
+    }
+
+    function drawSourceToBuffer(ctx, idx, elapsedSec, smpteStr) {
+      if (idx === 6) {
+        ctx.drawImage(bufMeOut.canvas, 0, 0);
+        return;
+      }
+      const src = SOURCES[idx];
+      if (!src) return;
+
+      const isVideo = (src.kind === 'webcam' || src.kind === 'hls' || src.kind === 'file');
+      if (isVideo && src.videoEl && src.videoEl.readyState >= 2) {
+        const vw = src.videoEl.videoWidth || 1280;
+        const vh = src.videoEl.videoHeight || 720;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, 1280, 720);
+
+        const scale = Math.min(1280 / vw, 720 / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        const dx = (1280 - dw) / 2;
+        const dy = (720 - dh) / 2;
+        ctx.drawImage(src.videoEl, dx, dy, dw, dh);
+      } else {
+        renderTestSignal(ctx, src, elapsedSec, smpteStr);
+      }
+    }
+
+    // =========================================================================
+    // 4. BANCO M/E 1 (MIX | DOBLE CAJA 2-BOX | GAFAS PiP)
+    // =========================================================================
+    function renderMe1Bank(elapsedSec, smpteStr) {
+      drawSourceToBuffer(bufMeA.ctx, state.mePgm, elapsedSec, smpteStr);
+      drawSourceToBuffer(bufMeB.ctx, state.mePvw, elapsedSec, smpteStr);
+
+      const out = bufMeOut.ctx;
+      const W = 1280, H = 720;
+
+      if (state.meMode === 'MIX') {
+        const p = state.meMixProgress;
+        if (p <= 0) {
+          out.drawImage(bufMeA.canvas, 0, 0);
+        } else if (p >= 1) {
+          out.drawImage(bufMeB.canvas, 0, 0);
+        } else {
+          out.drawImage(bufMeA.canvas, 0, 0);
+          out.save();
+          out.globalAlpha = p;
+          out.drawImage(bufMeB.canvas, 0, 0);
+          out.restore();
+        }
+        return;
+      }
+
+      if (state.meMode === '2BOX') {
+        const bgGrad = out.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, '#070b14');
+        bgGrad.addColorStop(0.5, '#0f172a');
+        bgGrad.addColorStop(1, '#070b14');
+        out.fillStyle = bgGrad;
+        out.fillRect(0, 0, W, H);
+
+        const gap = 28;
+        const marginX = 48;
+        const maxBoxW = (W - marginX * 2 - gap) / 2;
+        const boxW = Math.round(maxBoxW * state.box2Scale);
+
+        const cropRatio = state.box2CropX;
+        const srcCropX = Math.round(1280 * cropRatio);
+        const srcCropW = Math.max(200, Math.round(1280 * (1 - cropRatio * 2)));
+
+        const boxH = Math.min(600, Math.round(boxW * (720 / srcCropW)));
+        const startX = Math.round((W - (boxW * 2 + gap)) / 2);
+        const startY = Math.round((H - boxH) / 2);
+
+        drawFramedPipBox(out, bufMeA.canvas, srcCropX, 0, srcCropW, 720, startX, startY, boxW, boxH, '#38bdf8', SOURCES[state.mePgm].name);
+        drawFramedPipBox(out, bufMeB.canvas, srcCropX, 0, srcCropW, 720, startX + boxW + gap, startY, boxW, boxH, '#38bdf8', SOURCES[state.mePvw].name);
+        return;
+      }
+
+      if (state.meMode === 'PIP') {
+        out.drawImage(bufMeA.canvas, 0, 0);
+
+        const pipW = Math.round(W * state.pipSize);
+        const pipH = Math.round(pipW * (9 / 16));
+        const pad = 44;
+
+        let px = W - pipW - pad;
+        let py = H - pipH - pad;
+        if (state.pipCorner === 'BL') { px = pad; py = H - pipH - pad; }
+        if (state.pipCorner === 'TR') { px = W - pipW - pad; py = pad; }
+        if (state.pipCorner === 'TL') { px = pad; py = pad; }
+
+        drawFramedPipBox(out, bufMeB.canvas, 0, 0, 1280, 720, px, py, pipW, pipH, '#ffffff', SOURCES[state.mePvw].name);
+      }
+    }
+
+    function drawFramedPipBox(ctx, srcCanvas, sx, sy, sw, sh, dx, dy, dw, dh, borderColor, labelText) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 8;
+
+      roundRect(ctx, dx, dy, dw, dh, 12);
+      ctx.fillStyle = '#000000';
+      ctx.fill();
+      ctx.clip();
+
+      ctx.drawImage(srcCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 4;
+      roundRect(ctx, dx, dy, dw, dh, 12);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.84)';
+      roundRect(ctx, dx + 12, dy + dh - 34, 135, 24, 6);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 13px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(labelText, dx + 20, dy + dh - 17);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. COMPOSICIÓN DE CAPAS DSK (MOSCA / RÓTULO) Y CHROMA KEY
+    // =========================================================================
+    function hexToRgb(hex) {
+      const num = parseInt(hex.replace('#', ''), 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function renderKeyerOverlay(targetCtx, elapsedSec, smpteStr) {
+      drawSourceToBuffer(bufKeyRaw.ctx, state.keySource, elapsedSec, smpteStr);
+
+      if (!state.chromaOn) {
+        targetCtx.drawImage(bufKeyRaw.canvas, 0, 0, 1280, 720);
+        return;
+      }
+
+      const pCtx = bufChroma.ctx;
+      pCtx.drawImage(bufKeyRaw.canvas, 0, 0, CHROMA_W, CHROMA_H);
+      const imgData = pCtx.getImageData(0, 0, CHROMA_W, CHROMA_H);
+      const d = imgData.data;
+
+      const kr = state.chromaRGB.r;
+      const kg = state.chromaRGB.g;
+      const kb = state.chromaRGB.b;
+      const minSq = state.chromaTolerance * state.chromaTolerance;
+      const maxSq = (state.chromaTolerance + state.chromaSoftness) * (state.chromaTolerance + state.chromaSoftness);
+      const rangeSq = Math.max(1, maxSq - minSq);
+
+      for (let i = 0; i < d.length; i += 4) {
+        const dr = d[i] - kr;
+        const dg = d[i + 1] - kg;
+        const db = d[i + 2] - kb;
+        const distSq = dr * dr + dg * dg + db * db;
+        if (distSq <= minSq) {
+          d[i + 3] = 0;
+        } else if (distSq < maxSq) {
+          d[i + 3] = Math.round(((distSq - minSq) / rangeSq) * 255);
+        }
+      }
+
+      pCtx.putImageData(imgData, 0, 0);
+      targetCtx.drawImage(bufChroma.canvas, 0, 0, 1280, 720);
+    }
+
+    function renderDskGraphics(ctx, showBug, showLowerThird) {
+      ctx.save();
+
+      // DSK 1: Mosca / Logo PNG/SVG transparente
+      if (showBug && state.bugImage) {
+        const baseW = 190 * state.bugScale;
+        const ratio = (state.bugImage.naturalHeight || 76) / (state.bugImage.naturalWidth || 240);
+        const bw = Math.round(baseW);
+        const bh = Math.round(baseW * ratio);
+        const pad = 42;
+
+        let bx = 1280 - bw - pad;
+        let by = pad;
+        if (state.bugCorner === 'TL') { bx = pad; by = pad; }
+        if (state.bugCorner === 'BR') { bx = 1280 - bw - pad; by = 720 - bh - pad; }
+        if (state.bugCorner === 'BL') { bx = pad; by = 720 - bh - pad; }
+
+        ctx.drawImage(state.bugImage, bx, by, bw, bh);
+      }
+
+      // DSK 2: Rótulo Inferior (Lower Third)
+      if (showLowerThird) {
+        const title = document.getElementById('inpLtTitle').value.trim();
+        const sub = document.getElementById('inpLtSub').value.trim();
+        const accent = document.getElementById('inpLtAccent').value || '#0284c7';
+
+        if (title || sub) {
+          ctx.fillStyle = 'rgba(10, 15, 26, 0.93)';
+          roundRect(ctx, 70, 565, 760, 98, 12);
+          ctx.fill();
+
+          ctx.fillStyle = accent;
+          roundRect(ctx, 70, 565, 14, 98, 4);
+          ctx.fill();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 28px Inter, sans-serif';
+          ctx.fillText(title, 104, 607);
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '500 20px Inter, sans-serif';
+          ctx.fillText(sub, 104, 641);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function composeMainBus(targetCtx, progress) {
+      const t = Math.max(0, Math.min(1, progress));
+      if (t <= 0) {
+        targetCtx.drawImage(bufMainPgm.canvas, 0, 0);
+        return;
+      }
+      if (t >= 1) {
+        targetCtx.drawImage(bufMainPvw.canvas, 0, 0);
+        return;
+      }
+
+      if (state.mainFx === 'MIX') {
+        targetCtx.drawImage(bufMainPgm.canvas, 0, 0);
+        targetCtx.save();
+        targetCtx.globalAlpha = t;
+        targetCtx.drawImage(bufMainPvw.canvas, 0, 0);
+        targetCtx.restore();
+      } else if (state.mainFx === 'DIP') {
+        targetCtx.fillStyle = '#000000';
+        targetCtx.fillRect(0, 0, 1280, 720);
+        targetCtx.save();
+        if (t < 0.5) {
+          targetCtx.globalAlpha = 1 - t * 2;
+          targetCtx.drawImage(bufMainPgm.canvas, 0, 0);
+        } else {
+          targetCtx.globalAlpha = (t - 0.5) * 2;
+          targetCtx.drawImage(bufMainPvw.canvas, 0, 0);
+        }
+        targetCtx.restore();
+      } else if (state.mainFx === 'WIPE') {
+        const splitX = Math.round(1280 * t);
+        targetCtx.drawImage(bufMainPgm.canvas, 0, 0);
+        if (splitX > 0) {
+          targetCtx.drawImage(bufMainPvw.canvas, 0, 0, splitX, 720, 0, 0, splitX, 720);
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          targetCtx.fillRect(splitX - 2, 0, 4, 720);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. BUCLE PRINCIPAL DE RENDERIZADO (60 FPS) Y REPRODUCTOR DDR
+    // =========================================================================
+    const appStartPerf = performance.now();
+    let lastFramePerf = appStartPerf;
+
+    function renderLoop(now) {
+      const dtSec = (now - lastFramePerf) / 1000;
+      lastFramePerf = now;
+      const elapsedSec = (now - appStartPerf) / 1000;
+
+      // Actualizar reloj SMPTE con la hora del sistema
+      const smpteStr = getSystemSmpteTimecode(30);
+      document.getElementById('headerSmpteClock').textContent = smpteStr;
+
+      // Actualizar tiempo y barra del reproductor DDR / MEDIA
+      updateDdrPlaybackState(dtSec);
+
+      // Transición AUTO de M/E 1
+      if (state.meAutoRunning) {
+        const rawMe = Math.min(1, (now - state.meAutoStart) / state.meAutoDuration);
+        state.meMixProgress = rawMe < 0.5 ? 2 * rawMe * rawMe : 1 - Math.pow(-2 * rawMe + 2, 2) / 2;
+        if (rawMe >= 1) {
+          state.meAutoRunning = false;
+          const prevMe = state.mePgm;
+          state.mePgm = state.mePvw;
+          state.mePvw = prevMe;
+          state.meMixProgress = 0;
+          syncExclusiveBusUI();
+          updateAudioRouting();
+        }
+      }
+
+      // Transición AUTO de MAIN
+      if (state.mainAutoRunning) {
+        const rawMain = Math.min(1, (now - state.mainAutoStart) / state.mainAutoDuration);
+        const eased = rawMain < 0.5 ? 2 * rawMain * rawMain : 1 - Math.pow(-2 * rawMain + 2, 2) / 2;
+        state.mainProgress = eased;
+        setTbarSliderVisual(Math.round(eased * 100));
+        if (rawMain >= 1) {
+          completeMainAuto();
+        }
+      }
+
+      // 1. Renderizar banco M/E 1
+      renderMe1Bank(elapsedSec, smpteStr);
+      meCtx.drawImage(bufMeOut.canvas, 0, 0);
+
+      // 2. Renderizar buffers MAIN PGM y MAIN PVW
+      drawSourceToBuffer(bufMainPgm.ctx, state.mainPgm, elapsedSec, smpteStr);
+      drawSourceToBuffer(bufMainPvw.ctx, state.mainPvw, elapsedSec, smpteStr);
+
+      // 3. Pintar monitor PREVIEW (PVW) + PREV TRAN si está activo
+      pvwCtx.drawImage(bufMainPvw.canvas, 0, 0);
+      if (state.prevTranActive) {
+        if (state.keyOnAir) renderKeyerOverlay(pvwCtx, elapsedSec, smpteStr);
+        renderDskGraphics(pvwCtx, state.bugOnAir, state.lowerThirdOnAir);
+      }
+
+      // 4. Pintar monitor PROGRAM (PGM / ON AIR)
+      composeMainBus(pgmCtx, state.mainProgress);
+      if (state.keyOnAir) {
+        renderKeyerOverlay(pgmCtx, elapsedSec, smpteStr);
+      }
+      renderDskGraphics(pgmCtx, state.bugOnAir, state.lowerThirdOnAir);
+
+      // Timecode SMPTE quemado opcional en PGM
+      if (document.getElementById('chkBurnSmpte').checked) {
+        pgmCtx.save();
+        pgmCtx.fillStyle = 'rgba(0,0,0,0.72)';
+        roundRect(pgmCtx, 42, 40, 210, 38, 8);
+        pgmCtx.fill();
+        pgmCtx.fillStyle = '#ffffff';
+        pgmCtx.font = '700 20px "JetBrains Mono", monospace';
+        pgmCtx.textAlign = 'center';
+        pgmCtx.fillText(smpteStr, 147, 66);
+        pgmCtx.restore();
+      }
+
+      // Fade To Black (FTB) de emergencia
+      if (state.ftbActive) {
+        pgmCtx.fillStyle = '#000000';
+        pgmCtx.fillRect(0, 0, 1280, 720);
+      }
+
+      // 5. Clean Feed externo
+      if (state.cleanFeedWin && !state.cleanFeedWin.closed && state.cleanFeedCtx) {
+        state.cleanFeedCtx.drawImage(pgmCanvas, 0, 0);
+      }
+
+      // 6. Actualizar LEDs reales de presencia de señal de audio y reloj REC
+      updateRealAudioLeds();
+      if (state.isRecording) {
+        const recSec = Math.floor((now - state.recStartTime) / 1000);
+        document.getElementById('pgmRecDuration').textContent = formatMinutesSeconds(recSec);
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // 7. REPRODUCTOR DDR / MEDIA (REWIND -5s, PLAY/PAUSE, STOP, FWD +5s, LOOP)
+    // =========================================================================
+    function updateDdrPlaybackState(dtSec) {
+      const mediaSrc = SOURCES[4]; // Canal MEDIA
+      const seekSlider = document.getElementById('ddrSeekSlider');
+      const timeLabel = document.getElementById('ddrTimeDisplay');
+
+      if ((mediaSrc.kind === 'file' || mediaSrc.kind === 'hls') && mediaSrc.videoEl) {
+        const v = mediaSrc.videoEl;
+        const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+        const cur = v.currentTime || 0;
+        timeLabel.textContent = `${formatMinutesSeconds(cur)} / ${dur > 0 ? formatMinutesSeconds(dur) : 'LIVE'}`;
+        if (!state.isSeekingDdr && dur > 0) {
+          seekSlider.value = Math.round((cur / dur) * 1000);
+        }
+      } else {
+        // Modo señal generada DDR
+        if (state.ddrPlaying) {
+          state.ddrSimTime += dtSec;
+          if (state.ddrSimTime >= state.ddrSimDuration) {
+            if (state.ddrLoop) {
+              state.ddrSimTime = 0;
+            } else {
+              state.ddrSimTime = state.ddrSimDuration;
+              state.ddrPlaying = false;
+            }
+          }
+        }
+        timeLabel.textContent = `${formatMinutesSeconds(state.ddrSimTime)} / 01:00`;
+        if (!state.isSeekingDdr) {
+          seekSlider.value = Math.round((state.ddrSimTime / state.ddrSimDuration) * 1000);
+        }
+      }
+    }
+
+    document.getElementById('btnDdrPlayPause').addEventListener('click', () => {
+      const mediaSrc = SOURCES[4];
+      if (mediaSrc.videoEl) {
+        if (mediaSrc.videoEl.paused) {
+          mediaSrc.videoEl.play().catch(() => {});
+          state.ddrPlaying = true;
+        } else {
+          mediaSrc.videoEl.pause();
+          state.ddrPlaying = false;
+        }
+      } else {
+        state.ddrPlaying = !state.ddrPlaying;
+      }
+    });
+
+    document.getElementById('btnDdrStop').addEventListener('click', () => {
+      const mediaSrc = SOURCES[4];
+      state.ddrPlaying = false;
+      if (mediaSrc.videoEl) {
+        mediaSrc.videoEl.pause();
+        try { mediaSrc.videoEl.currentTime = 0; } catch (e) {}
+      } else {
+        state.ddrSimTime = 0;
+      }
+      document.getElementById('ddrSeekSlider').value = 0;
+    });
+
+    document.getElementById('btnDdrRew').addEventListener('click', () => {
+      const mediaSrc = SOURCES[4];
+      if (mediaSrc.videoEl) {
+        try { mediaSrc.videoEl.currentTime = Math.max(0, mediaSrc.videoEl.currentTime - 5); } catch (e) {}
+      } else {
+        state.ddrSimTime = Math.max(0, state.ddrSimTime - 5);
+      }
+    });
+
+    document.getElementById('btnDdrFwd').addEventListener('click', () => {
+      const mediaSrc = SOURCES[4];
+      if (mediaSrc.videoEl) {
+        const dur = isFinite(mediaSrc.videoEl.duration) ? mediaSrc.videoEl.duration : Infinity;
+        try { mediaSrc.videoEl.currentTime = Math.min(dur, mediaSrc.videoEl.currentTime + 5); } catch (e) {}
+      } else {
+        state.ddrSimTime = Math.min(state.ddrSimDuration, state.ddrSimTime + 5);
+      }
+    });
+
+    document.getElementById('btnDdrLoop').addEventListener('click', (e) => {
+      state.ddrLoop = !state.ddrLoop;
+      e.target.classList.toggle('tc-amber-active', state.ddrLoop);
+      if (SOURCES[4].videoEl) {
+        SOURCES[4].videoEl.loop = state.ddrLoop;
+      }
+    });
+
+    const ddrSeekSlider = document.getElementById('ddrSeekSlider');
+    ddrSeekSlider.addEventListener('pointerdown', () => { state.isSeekingDdr = true; });
+    ddrSeekSlider.addEventListener('pointerup', () => { state.isSeekingDdr = false; });
+    ddrSeekSlider.addEventListener('input', (e) => {
+      const ratio = parseInt(e.target.value, 10) / 1000;
+      const mediaSrc = SOURCES[4];
+      if (mediaSrc.videoEl && isFinite(mediaSrc.videoEl.duration) && mediaSrc.videoEl.duration > 0) {
+        mediaSrc.videoEl.currentTime = ratio * mediaSrc.videoEl.duration;
+      } else {
+        state.ddrSimTime = ratio * state.ddrSimDuration;
+      }
+    });
+
+    document.getElementById('btnDdrLoadFile').addEventListener('click', () => {
+      state.pendingFileTargetIdx = 4; // Canal MEDIA
+      document.getElementById('hiddenVideoPicker').click();
+    });
+
+    // =========================================================================
+    // 8. CONSTRUCCIÓN Y SINCRONIZACIÓN ESTRICTA DE BUSES (M/E 1 Y MAIN)
+    // =========================================================================
+    function buildConsoleBuses() {
+      const mePgmEl = document.getElementById('mePgmBusContainer');
+      const mePvwEl = document.getElementById('mePvwBusContainer');
+      const mainPgmEl = document.getElementById('mainPgmBusContainer');
+      const mainPvwEl = document.getElementById('mainPvwBusContainer');
+
+      mePgmEl.innerHTML = '';
+      mePvwEl.innerHTML = '';
+      mainPgmEl.innerHTML = '';
+      mainPvwEl.innerHTML = '';
+
+      // 6 botones para M/E 1 (CAM 1..4, MEDIA, BLACK)
+      SOURCES.slice(0, 6).forEach((src, idx) => {
+        const bA = document.createElement('button');
+        bA.type = 'button';
+        bA.id = `mePgmBtn_${idx}`;
+        bA.className = 'tc-btn bg-slate-800/95 border border-slate-700 rounded-xl py-2.5 px-1 flex flex-col items-center justify-center text-slate-200';
+        bA.innerHTML = `<span class="text-xs font-black pointer-events-none">${src.short}</span><span id="mePgmSub_${idx}" class="text-[8px] opacity-75 truncate max-w-full font-mono-tech pointer-events-none">${src.name}</span>`;
+        bA.addEventListener('click', () => {
+          if (state.meAutoRunning) return;
+          state.mePgm = idx;
+          state.meMixProgress = 0;
+          syncExclusiveBusUI();
+          updateAudioRouting();
+        });
+        mePgmEl.appendChild(bA);
+
+        const bB = document.createElement('button');
+        bB.type = 'button';
+        bB.id = `mePvwBtn_${idx}`;
+        bB.className = 'tc-btn bg-slate-800/95 border border-slate-700 rounded-xl py-2.5 px-1 flex flex-col items-center justify-center text-slate-200';
+        bB.innerHTML = `<span class="text-xs font-black pointer-events-none">${src.short}</span><span id="mePvwSub_${idx}" class="text-[8px] opacity-75 truncate max-w-full font-mono-tech pointer-events-none">${src.name}</span>`;
+        bB.addEventListener('click', () => {
+          if (state.meAutoRunning) return;
+          state.mePvw = idx;
+          syncExclusiveBusUI();
+          updateAudioRouting();
+        });
+        mePvwEl.appendChild(bB);
+      });
+
+      // 7 botones para MAIN (CAM 1..4, MEDIA, BLACK, M/E 1)
+      SOURCES.forEach((src, idx) => {
+        const isMeKey = (idx === 6);
+
+        const bMainA = document.createElement('button');
+        bMainA.type = 'button';
+        bMainA.id = `mainPgmBtn_${idx}`;
+        bMainA.className = `tc-btn bg-slate-800/95 border border-slate-700 rounded-xl py-3 px-1 flex flex-col items-center justify-center ${isMeKey ? 'text-sky-300 border-sky-800' : 'text-slate-200'}`;
+        bMainA.innerHTML = `<span class="text-xs sm:text-sm font-black pointer-events-none">${src.short}</span><span id="mainPgmSub_${idx}" class="text-[9px] opacity-75 truncate max-w-full font-mono-tech pointer-events-none">${src.name}</span>`;
+        bMainA.addEventListener('click', () => {
+          if (state.mainAutoRunning) return;
+          state.mainPgm = idx;
+          state.mainProgress = 0;
+          setTbarSliderVisual(0);
+          syncExclusiveBusUI();
+          updateAudioRouting();
+        });
+        mainPgmEl.appendChild(bMainA);
+
+        const bMainB = document.createElement('button');
+        bMainB.type = 'button';
+        bMainB.id = `mainPvwBtn_${idx}`;
+        bMainB.className = `tc-btn bg-slate-800/95 border border-slate-700 rounded-xl py-3 px-1 flex flex-col items-center justify-center ${isMeKey ? 'text-sky-300 border-sky-800' : 'text-slate-200'}`;
+        bMainB.innerHTML = `<span class="text-xs sm:text-sm font-black pointer-events-none">${src.short}</span><span id="mainPvwSub_${idx}" class="text-[9px] opacity-75 truncate max-w-full font-mono-tech pointer-events-none">${src.name}</span>`;
+        bMainB.addEventListener('click', () => {
+          if (state.mainAutoRunning) return;
+          state.mainPvw = idx;
+          syncExclusiveBusUI();
+        });
+        mainPvwEl.appendChild(bMainB);
+      });
+
+      syncExclusiveBusUI();
+    }
+
+    /**
+     * Garantiza selección 100% mutuamente excluyente en cada fila de botones (M/E PGM, M/E PVW, MAIN PGM, MAIN PVW)
+     */
+    function syncExclusiveBusUI() {
+      for (let i = 0; i < 6; i++) {
+        const meA = document.getElementById(`mePgmBtn_${i}`);
+        const meB = document.getElementById(`mePvwBtn_${i}`);
+        const subA = document.getElementById(`mePgmSub_${i}`);
+        const subB = document.getElementById(`mePvwSub_${i}`);
+
+        if (subA) subA.textContent = SOURCES[i].name;
+        if (subB) subB.textContent = SOURCES[i].name;
+
+        meA.classList.remove('tc-pgm-active', 'tc-pvw-active', 'tc-me-active', 'tc-amber-active');
+        meB.classList.remove('tc-pgm-active', 'tc-pvw-active', 'tc-me-active', 'tc-amber-active');
+
+        if (i === state.mePgm) {
+          meA.classList.add(state.meMode === 'MIX' ? 'tc-pgm-active' : 'tc-me-active');
+        }
+        if (i === state.mePvw) {
+          meB.classList.add(state.meMode === 'MIX' ? 'tc-pvw-active' : 'tc-amber-active');
+        }
+      }
+
+      for (let i = 0; i < SOURCES.length; i++) {
+        const mA = document.getElementById(`mainPgmBtn_${i}`);
+        const mB = document.getElementById(`mainPvwBtn_${i}`);
+        const subMA = document.getElementById(`mainPgmSub_${i}`);
+        const subMB = document.getElementById(`mainPvwSub_${i}`);
+
+        if (subMA) subMA.textContent = SOURCES[i].name;
+        if (subMB) subMB.textContent = SOURCES[i].name;
+
+        mA.classList.remove('tc-pgm-active', 'tc-pvw-active', 'tc-me-active', 'tc-amber-active');
+        mB.classList.remove('tc-pgm-active', 'tc-pvw-active', 'tc-me-active', 'tc-amber-active');
+
+        if (i === state.mainPgm) mA.classList.add('tc-pgm-active');
+        if (i === state.mainPvw) mB.classList.add('tc-pvw-active');
+      }
+
+      const pvwS = SOURCES[state.mainPvw];
+      const pgmS = SOURCES[state.mainPgm];
+      document.getElementById('pvwMonitorTitle').textContent = `${pvwS.short} · ${pvwS.name}`;
+      document.getElementById('pgmMonitorTitle').textContent = `${pgmS.short} · ${pgmS.name}`;
+
+      const meAName = SOURCES[state.mePgm].name;
+      const meBName = SOURCES[state.mePvw].name;
+      if (state.meMode === 'MIX') {
+        document.getElementById('meMonitorTitle').textContent = `MIX · ${meAName}`;
+      } else if (state.meMode === '2BOX') {
+        document.getElementById('meMonitorTitle').textContent = `DOBLE CAJA · ${meAName} + ${meBName}`;
+      } else {
+        document.getElementById('meMonitorTitle').textContent = `GAFAS PiP · ${meAName} [${meBName}]`;
+      }
+    }
+
+    function executeMainCut() {
+      if (state.mainAutoRunning) return;
+      const oldPgm = state.mainPgm;
+      state.mainPgm = state.mainPvw;
+      state.mainPvw = oldPgm;
+      state.mainProgress = 0;
+      setTbarSliderVisual(0);
+      syncExclusiveBusUI();
+      updateAudioRouting();
+    }
+
+    function executeMainAuto() {
+      if (state.mainAutoRunning) return;
+      if (state.mainPgm === state.mainPvw) {
+        showToast('Selecciona una fuente distinta en MAIN PVW', '⚠️');
+        return;
+      }
+      state.mainAutoDuration = parseInt(document.getElementById('selMainSpeed').value, 10) || 1000;
+      state.mainAutoStart = performance.now();
+      state.mainAutoRunning = true;
+      document.getElementById('btnMainAuto').classList.add('tc-pgm-active');
+    }
+
+    function completeMainAuto() {
+      state.mainAutoRunning = false;
+      document.getElementById('btnMainAuto').classList.remove('tc-pgm-active');
+      const oldPgm = state.mainPgm;
+      state.mainPgm = state.mainPvw;
+      state.mainPvw = oldPgm;
+      state.mainProgress = 0;
+      setTbarSliderVisual(0);
+      syncExclusiveBusUI();
+      updateAudioRouting();
+    }
+
+    function setTbarSliderVisual(pct) {
+      document.getElementById('mainTbarSlider').value = pct;
+      document.getElementById('txtTbarPct').textContent = `${pct}%`;
+    }
+
+    function executeMeCut() {
+      if (state.meAutoRunning) return;
+      const old = state.mePgm;
+      state.mePgm = state.mePvw;
+      state.mePvw = old;
+      state.meMixProgress = 0;
+      syncExclusiveBusUI();
+      updateAudioRouting();
+    }
+
+    function executeMeAuto() {
+      if (state.meAutoRunning || state.meMode !== 'MIX') return;
+      if (state.mePgm === state.mePvw) return;
+      state.meAutoStart = performance.now();
+      state.meAutoRunning = true;
+    }
+
+    // =========================================================================
+    // 9. AUDIO REAL CON WEB AUDIO API (AnalyserNode RMS -> LEDs DE SEÑAL)
+    // =========================================================================
+    function initAudioGraph() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGainNode = audioCtx.createGain();
+      masterGainNode.gain.value = 1.0;
+
+      masterAnalyser = audioCtx.createAnalyser();
+      masterAnalyser.fftSize = 256;
+      masterTimeData = new Uint8Array(masterAnalyser.frequencyBinCount);
+
+      masterRecordDest = audioCtx.createMediaStreamDestination();
+
+      masterGainNode.connect(masterAnalyser);
+      masterAnalyser.connect(audioCtx.destination);
+      masterAnalyser.connect(masterRecordDest);
+
+      audioChannels.forEach((ch) => {
+        const g = audioCtx.createGain();
+        g.gain.value = 0;
+        const an = audioCtx.createAnalyser();
+        an.fftSize = 256;
+        ch.gainNode = g;
+        ch.analyser = an;
+        ch.timeDomainData = new Uint8Array(an.frequencyBinCount);
+
+        g.connect(an);
+        an.connect(masterGainNode);
+      });
+
+      updateAudioRouting();
+    }
+
+    function connectStreamToAudio(idx, stream) {
+      if (idx >= 5 || stream.getAudioTracks().length === 0) return;
+      initAudioGraph();
+      try {
+        const srcNode = audioCtx.createMediaStreamSource(stream);
+        srcNode.connect(audioChannels[idx].gainNode);
+        audioChannels[idx].sourceNode = srcNode;
+        updateAudioRouting();
+      } catch (e) {}
+    }
+
+    function connectVideoElementToAudio(idx, videoEl) {
+      if (idx >= 5) return;
+      initAudioGraph();
+      try {
+        const srcNode = audioCtx.createMediaElementSource(videoEl);
+        srcNode.connect(audioChannels[idx].gainNode);
+        audioChannels[idx].sourceNode = srcNode;
+        updateAudioRouting();
+      } catch (e) {}
+    }
+
+    function isChannelOnProgram(idx) {
+      if (state.ftbActive) return false;
+      if (state.mainPgm === idx) return true;
+      if (state.keyOnAir && state.keySource === idx) return true;
+      if (state.mainPgm === 6) {
+        if (state.mePgm === idx) return true;
+        if ((state.meMode === '2BOX' || state.meMode === 'PIP') && state.mePvw === idx) return true;
+      }
+      return false;
+    }
+
+    function updateAudioRouting() {
+      if (!audioCtx) return;
+      audioChannels.forEach((ch, idx) => {
+        const onAir = isChannelOnProgram(idx);
+        const pass = !ch.muted && (!ch.afv || onAir);
+        ch.gainNode.gain.setTargetAtTime(pass ? 1.0 : 0.0, audioCtx.currentTime, 0.02);
+      });
+    }
+
+    function computeRmsLevel(analyser, buffer) {
+      if (!analyser || !buffer) return 0;
+      analyser.getByteTimeDomainData(buffer);
+      let sumSq = 0;
+      for (let i = 0; i < buffer.length; i++) {
+        const norm = (buffer[i] - 128) / 128;
+        sumSq += norm * norm;
+      }
+      return Math.sqrt(sumSq / buffer.length);
+    }
+
+    function updateRealAudioLeds() {
+      // LEDs por canal (CAM 1..4, MEDIA)
+      audioChannels.forEach((ch, idx) => {
+        const ledEl = document.getElementById(`audioLed_${idx}`);
+        if (!ledEl) return;
+
+        if (!audioCtx || ch.muted) {
+          ledEl.className = 'signal-led led-off';
+          return;
+        }
+        const rms = computeRmsLevel(ch.analyser, ch.timeDomainData);
+        if (rms > 0.38) {
+          ledEl.className = 'signal-led led-amber';
+        } else if (rms > 0.015) {
+          ledEl.className = 'signal-led led-green';
+        } else {
+          ledEl.className = 'signal-led led-off';
+        }
+      });
+
+      // LED MASTER
+      const masterLed = document.getElementById('audioLed_master');
+      if (masterLed) {
+        if (!audioCtx) {
+          masterLed.className = 'signal-led led-off';
+        } else {
+          const mRms = computeRmsLevel(masterAnalyser, masterTimeData);
+          if (mRms > 0.42) {
+            masterLed.className = 'signal-led led-red';
+          } else if (mRms > 0.25) {
+            masterLed.className = 'signal-led led-amber';
+          } else if (mRms > 0.015) {
+            masterLed.className = 'signal-led led-green';
+          } else {
+            masterLed.className = 'signal-led led-off';
+          }
+        }
+      }
+    }
+
+    function buildAudioLedStrips() {
+      const container = document.getElementById('audioStripsContainer');
+      container.innerHTML = '';
+
+      audioChannels.forEach((ch, idx) => {
+        const strip = document.createElement('div');
+        strip.className = 'bg-slate-950/90 border border-slate-800 rounded-lg p-1.5 flex flex-col items-center justify-between gap-1.5';
+        strip.innerHTML = `
+          <span class="text-[9px] font-black text-slate-300 truncate max-w-full">${ch.label}</span>
+          <div class="my-auto flex flex-col items-center gap-1">
+            <span id="audioLed_${idx}" class="signal-led led-off" title="Indicador RMS real"></span>
+            <span class="text-[8px] font-mono-tech text-slate-500">SIG</span>
+          </div>
+          <div class="w-full flex flex-col gap-1">
+            <button id="btnAfv_${idx}" class="tc-btn w-full py-1 rounded text-[9px] font-black border ${ch.afv ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-400'}">AFV</button>
+            <button id="btnMute_${idx}" class="tc-btn w-full py-1 rounded text-[9px] font-black border ${ch.muted ? 'bg-red-600 border-red-400 text-white' : 'bg-slate-800 border-slate-700 text-slate-400'}">MUTE</button>
+          </div>
+        `;
+        container.appendChild(strip);
+
+        strip.querySelector(`#btnAfv_${idx}`).addEventListener('click', (e) => {
+          initAudioGraph();
+          ch.afv = !ch.afv;
+          e.target.className = `tc-btn w-full py-1 rounded text-[9px] font-black border ${ch.afv ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-400'}`;
+          updateAudioRouting();
+        });
+
+        strip.querySelector(`#btnMute_${idx}`).addEventListener('click', (e) => {
+          initAudioGraph();
+          ch.muted = !ch.muted;
+          e.target.className = `tc-btn w-full py-1 rounded text-[9px] font-black border ${ch.muted ? 'bg-red-600 border-red-400 text-white' : 'bg-slate-800 border-slate-700 text-slate-400'}`;
+          updateAudioRouting();
+        });
+      });
+
+      // Tira MASTER
+      const masterStrip = document.createElement('div');
+      masterStrip.className = 'bg-slate-900 border border-sky-900/70 rounded-lg p-1.5 flex flex-col items-center justify-between gap-1.5';
+      masterStrip.innerHTML = `
+        <span class="text-[9px] font-black text-sky-400">PGM</span>
+        <div class="my-auto flex flex-col items-center gap-1">
+          <span id="audioLed_master" class="signal-led led-off" title="Señal Master PGM"></span>
+          <span class="text-[8px] font-mono-tech text-sky-400">MST</span>
+        </div>
+        <button id="btnMasterMute" class="tc-btn w-full py-2 rounded text-[9px] font-black bg-slate-800 border border-slate-600 text-slate-200">
+          MUTE ALL
+        </button>
+      `;
+      container.appendChild(masterStrip);
+
+      let masterMuted = false;
+      masterStrip.querySelector('#btnMasterMute').addEventListener('click', (e) => {
+        initAudioGraph();
+        masterMuted = !masterMuted;
+        masterGainNode.gain.setTargetAtTime(masterMuted ? 0 : 1, audioCtx.currentTime, 0.02);
+        e.target.classList.toggle('tc-pgm-active', masterMuted);
+      });
+    }
+
+    // =========================================================================
+    // 10. PARCHEO DE ENTRADAS (CÁMARAS USB-C, HLS .m3u8, VÍDEO LOCAL)
+    // =========================================================================
+    async function scanUsbCameras(silent = false) {
+      try {
+        const tmp = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        tmp.getTracks().forEach(t => t.stop());
+        const devs = await navigator.mediaDevices.enumerateDevices();
+        state.detectedCameras = devs.filter(d => d.kind === 'videoinput');
+        renderPatchModalCards();
+        if (!silent) showToast(`${state.detectedCameras.length} cámara(s) detectada(s)`, '📷');
+      } catch (err) {
+        if (!silent) showToast('Permite el acceso a cámara en Safari para detectar USB-C', '⚠️');
+      }
+    }
+
+    function cleanupSourceMedia(src) {
+      if (src.stream) {
+        src.stream.getTracks().forEach(t => t.stop());
+        src.stream = null;
+      }
+      if (src.hls) {
+        src.hls.destroy();
+        src.hls = null;
+      }
+      if (src.videoEl) {
+        src.videoEl.pause();
+        src.videoEl.removeAttribute('src');
+        src.videoEl.load();
+        src.videoEl = null;
+      }
+    }
+
+    async function patchWebcamSource(idx, deviceId) {
+      const src = SOURCES[idx];
+      if (!deviceId) {
+        showToast('Escanea y elige una cámara primero', '⚠️');
+        return;
+      }
+      cleanupSourceMedia(src);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+          audio: true
+        });
+        const vid = document.createElement('video');
+        vid.srcObject = stream;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.setAttribute('playsinline', '');
+        await vid.play();
+
+        const info = state.detectedCameras.find(c => c.deviceId === deviceId);
+        src.kind = 'webcam';
+        src.deviceId = deviceId;
+        src.stream = stream;
+        src.videoEl = vid;
+        src.name = info && info.label ? info.label.slice(0, 14) : 'USB CAM';
+
+        connectStreamToAudio(idx, stream);
+        syncExclusiveBusUI();
+        renderPatchModalCards();
+        showToast(`${src.short} conectada a ${src.name}`, '📷');
+      } catch (err) {
+        showToast('No se pudo abrir la cámara seleccionada', '❌');
+      }
+    }
+
+    function patchHlsSource(idx, url) {
+      const src = SOURCES[idx];
+      const cleanUrl = (url || '').trim();
+      if (!cleanUrl) {
+        showToast('Introduce una URL .m3u8 válida', '⚠️');
+        return;
+      }
+      cleanupSourceMedia(src);
+
+      const vid = document.createElement('video');
+      vid.crossOrigin = 'anonymous';
+      vid.playsInline = true;
+      vid.setAttribute('playsinline', '');
+      vid.muted = false;
+
+      src.kind = 'hls';
+      src.hlsUrl = cleanUrl;
+      src.videoEl = vid;
+      src.name = 'HLS LIVE';
+      if (idx === 4) document.getElementById('ddrClipName').textContent = 'HLS Stream (.m3u8)';
+
+      if (vid.canPlayType('application/vnd.apple.mpegurl')) {
+        vid.src = cleanUrl;
+        vid.play().catch(() => {});
+      } else if (window.Hls && Hls.isSupported()) {
+        const hls = new Hls({ lowLatencyMode: true });
+        hls.loadSource(cleanUrl);
+        hls.attachMedia(vid);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => vid.play().catch(() => {}));
+        src.hls = hls;
+      }
+
+      connectVideoElementToAudio(idx, vid);
+      syncExclusiveBusUI();
+      renderPatchModalCards();
+      showToast(`${src.short}: Conectando stream HLS...`, '📡');
+    }
+
+    function patchPatternSource(idx, patternKind) {
+      const src = SOURCES[idx];
+      cleanupSourceMedia(src);
+      src.kind = patternKind;
+      const names = {
+        pattern_smpte: 'SMPTE HD',
+        pattern_grid: 'REJILLA',
+        pattern_radar: 'RADAR',
+        pattern_chroma: 'CHROMA TEST',
+        pattern_promo: 'LOOP MEDIA'
+      };
+      src.name = names[patternKind] || src.short;
+      if (idx === 4) document.getElementById('ddrClipName').textContent = 'Loop Media (Generado)';
+      syncExclusiveBusUI();
+      renderPatchModalCards();
+    }
+
+    document.getElementById('hiddenVideoPicker').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      const idx = state.pendingFileTargetIdx;
+      if (!file || idx === null) return;
+
+      const src = SOURCES[idx];
+      cleanupSourceMedia(src);
+
+      const url = URL.createObjectURL(file);
+      const vid = document.createElement('video');
+      vid.src = url;
+      vid.loop = (idx === 4) ? state.ddrLoop : true;
+      vid.playsInline = true;
+      vid.setAttribute('playsinline', '');
+
+      try {
+        await vid.play();
+        src.kind = 'file';
+        src.fileName = file.name;
+        src.name = file.name.slice(0, 14);
+        src.videoEl = vid;
+        if (idx === 4) {
+          state.ddrPlaying = true;
+          document.getElementById('ddrClipName').textContent = file.name;
+        }
+        connectVideoElementToAudio(idx, vid);
+        syncExclusiveBusUI();
+        renderPatchModalCards();
+        showToast(`${src.short}: Vídeo cargado (${file.name.slice(0, 18)})`, '🎞️');
+      } catch (err) {
+        showToast('Error al reproducir el archivo de vídeo', '❌');
+      }
+      e.target.value = '';
+    });
+
+    function renderPatchModalCards() {
+      const grid = document.getElementById('patchCardsGrid');
+      grid.innerHTML = '';
+
+      SOURCES.slice(0, 5).forEach((src, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/95 border border-slate-800 rounded-xl p-3 flex flex-col gap-2';
+
+        let camOptions = '<option value="">-- Elegir Cámara USB-C / iPad --</option>';
+        state.detectedCameras.forEach((c, cIdx) => {
+          const sel = (src.kind === 'webcam' && src.deviceId === c.deviceId) ? 'selected' : '';
+          camOptions += `<option value="${c.deviceId}" ${sel}>📷 ${c.label || `Cámara USB ${cIdx + 1}`}</option>`;
+        });
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-sky-950 border border-sky-700 text-sky-300 font-black text-xs">${src.short}</span>
+              <input type="text" value="${src.name}" data-label-edit="${idx}" maxlength="14"
+                class="bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-xs font-bold text-white w-32 focus:border-sky-500 focus:outline-none" />
+            </div>
+            <span class="text-[10px] font-mono-tech uppercase text-slate-400">${src.kind}</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <select data-cam-dropdown="${idx}" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200">
+              ${camOptions}
+            </select>
+            <button data-cam-set="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-700 border border-slate-600 text-xs font-bold text-white">Cámara</button>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-1.5">
+              <input type="url" data-hls-url="${idx}" value="${src.hlsUrl || ''}" placeholder="https://.../stream.m3u8"
+                class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono-tech focus:border-sky-500 focus:outline-none" />
+              <button data-hls-set="${idx}" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-bold text-white">HLS</button>
+            </div>
+            <div class="flex justify-between items-center px-0.5">
+              <span class="text-[10px] text-slate-500">Nativo Safari iPadOS</span>
+              <button data-hls-demo="${idx}" class="text-[10px] text-amber-400 font-bold underline">Probar Stream Demo</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button data-file-set="${idx}" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 truncate">
+              📁 ${src.kind === 'file' ? src.fileName : 'Vídeo Local...'}
+            </button>
+            <select data-pat-set="${idx}" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-200">
+              <option value="">🎨 Patrón Prueba...</option>
+              <option value="pattern_smpte" ${src.kind === 'pattern_smpte' ? 'selected' : ''}>Barras SMPTE HD</option>
+              <option value="pattern_grid" ${src.kind === 'pattern_grid' ? 'selected' : ''}>Rejilla Estudio</option>
+              <option value="pattern_radar" ${src.kind === 'pattern_radar' ? 'selected' : ''}>Radar / Invitado</option>
+              <option value="pattern_chroma" ${src.kind === 'pattern_chroma' ? 'selected' : ''}>🟩 Patrón Chroma Key</option>
+              <option value="pattern_promo" ${src.kind === 'pattern_promo' ? 'selected' : ''}>Loop DDR Media</option>
+            </select>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-label-edit]').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const i = parseInt(e.target.dataset.labelEdit, 10);
+          SOURCES[i].name = e.target.value.trim() || SOURCES[i].short;
+          syncExclusiveBusUI();
+        });
+      });
+
+      grid.querySelectorAll('[data-cam-set]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.camSet, 10);
+          const sel = grid.querySelector(`[data-cam-dropdown="${i}"]`);
+          patchWebcamSource(i, sel.value);
+        });
+      });
+
+      grid.querySelectorAll('[data-hls-set]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.hlsSet, 10);
+          const urlInp = grid.querySelector(`[data-hls-url="${i}"]`);
+          patchHlsSource(i, urlInp.value);
+        });
+      });
+
+      grid.querySelectorAll('[data-hls-demo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.hlsDemo, 10);
+          const demo = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+          grid.querySelector(`[data-hls-url="${i}"]`).value = demo;
+          patchHlsSource(i, demo);
+        });
+      });
+
+      grid.querySelectorAll('[data-file-set]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pendingFileTargetIdx = parseInt(btn.dataset.fileSet, 10);
+          document.getElementById('hiddenVideoPicker').click();
+        });
+      });
+
+      grid.querySelectorAll('[data-pat-set]').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          if (!e.target.value) return;
+          patchPatternSource(parseInt(sel.dataset.patSet, 10), e.target.value);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 11. CLEAN FEED POPUP Y GRABACIÓN MASTER PGM
+    // =========================================================================
+    function openCleanFeed() {
+      if (state.cleanFeedWin && !state.cleanFeedWin.closed) {
+        state.cleanFeedWin.focus();
+        return;
+      }
+      const w = window.open('', 'TriCasterCleanFeedM1', 'width=1280,height=720');
+      if (!w) {
+        showToast('Permite ventanas emergentes en Safari para Clean Feed', '⚠️');
+        return;
+      }
+      w.document.write(`
+        <!DOCTYPE html><html><head><title>TriCaster PGM Clean Feed</title>
+        <style>body{margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;overflow:hidden}canvas{width:100%;height:100%;object-fit:contain}</style>
+        </head><body><canvas id="cf" width="1280" height="720"></canvas></body></html>
+      `);
+      w.document.close();
+      state.cleanFeedWin = w;
+      state.cleanFeedCtx = w.document.getElementById('cf').getContext('2d', { alpha: false });
+      showToast('Clean Feed abierto en ventana limpia', '🖥️');
+    }
+
+    function toggleRecording() {
+      if (state.isRecording) {
+        state.mediaRecorder.stop();
+        return;
+      }
+      try {
+        initAudioGraph();
+        const vidStream = pgmCanvas.captureStream(30);
+        const tracks = [...vidStream.getVideoTracks()];
+        if (masterRecordDest && masterRecordDest.stream.getAudioTracks().length > 0) {
+          tracks.push(...masterRecordDest.stream.getAudioTracks());
+        }
+        const stream = new MediaStream(tracks);
+        const mime = MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : 'video/mp4';
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+        state.recordedChunks = [];
+
+        rec.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) state.recordedChunks.push(e.data);
+        };
+        rec.onstop = () => {
+          state.isRecording = false;
+          document.getElementById('recBtnLabel').textContent = 'REC';
+          document.getElementById('recLedDot').classList.remove('animate-ping');
+          document.getElementById('pgmRecPill').classList.add('hidden');
+
+          const ext = mime.includes('webm') ? 'webm' : 'mp4';
+          const blob = new Blob(state.recordedChunks, { type: mime });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `TriCaster_M1_${Date.now()}.${ext}`;
+          a.click();
+          showToast(`Grabación PGM guardada (.${ext})`, '💾');
+        };
+
+        rec.start(500);
+        state.mediaRecorder = rec;
+        state.isRecording = true;
+        state.recStartTime = performance.now();
+        document.getElementById('recBtnLabel').textContent = 'STOP';
+        document.getElementById('recLedDot').classList.add('animate-ping');
+        document.getElementById('pgmRecPill').classList.remove('hidden');
+        showToast('Grabando señal PGM...', '🔴');
+      } catch (err) {
+        showToast('Grabación directa no disponible en este navegador', '⚠️');
+      }
+    }
+
+    // =========================================================================
+    // 12. EVENTOS DE CONTROL DE CONSOLA, DSK, CHROMA KEY Y TECLADO
+    // =========================================================================
+    // Modos M/E 1 (MIX, DOBLE CAJA, GAFAS PiP)
+    document.querySelectorAll('.me-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.me-mode-btn').forEach(b => {
+          b.className = 'me-mode-btn px-2 py-1 rounded text-[10px] font-black text-slate-400 hover:text-white';
+        });
+        btn.className = 'me-mode-btn px-2 py-1 rounded text-[10px] font-black bg-sky-600 text-white';
+
+        state.meMode = btn.dataset.meMode;
+        state.meMixProgress = 0;
+
+        document.getElementById('meCtxMix').classList.toggle('hidden', state.meMode !== 'MIX');
+        document.getElementById('meCtx2Box').classList.toggle('hidden', state.meMode !== '2BOX');
+        document.getElementById('meCtx2Box').classList.toggle('flex', state.meMode === '2BOX');
+        document.getElementById('meCtxPip').classList.toggle('hidden', state.meMode !== 'PIP');
+        document.getElementById('meCtxPip').classList.toggle('flex', state.meMode === 'PIP');
+
+        if (state.meMode === '2BOX') {
+          document.getElementById('meBusHeaderDesc').textContent = 'Composición Doble Caja (2-Box)';
+          document.getElementById('labelMePgmRow').textContent = 'M/E 1 CAJA A (Izquierda)';
+          document.getElementById('labelMePvwRow').textContent = 'M/E 1 CAJA B (Derecha)';
+        } else if (state.meMode === 'PIP') {
+          document.getElementById('meBusHeaderDesc').textContent = 'Composición Gafas (Picture-in-Picture)';
+          document.getElementById('labelMePgmRow').textContent = 'M/E 1 PLANO BASE (Fondo)';
+          document.getElementById('labelMePvwRow').textContent = 'M/E 1 VENTANA GAFAS (PiP)';
+        } else {
+          document.getElementById('meBusHeaderDesc').textContent = 'Sub-Mezclador & Efectos (MIX)';
+          document.getElementById('labelMePgmRow').textContent = 'M/E 1 PROGRAM (Bus A)';
+          document.getElementById('labelMePvwRow').textContent = 'M/E 1 PREVIEW (Bus B)';
+        }
+
+        syncExclusiveBusUI();
+        updateAudioRouting();
+      });
+    });
+
+    document.getElementById('rng2BoxScale').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      state.box2Scale = v / 100;
+      document.getElementById('txt2BoxScale').textContent = `${v}%`;
+    });
+    document.getElementById('rng2BoxCrop').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      state.box2CropX = v / 100;
+      document.getElementById('txt2BoxCrop').textContent = `${v}%`;
+    });
+    document.getElementById('btnSwapMe2Box').addEventListener('click', executeMeCut);
+
+    document.getElementById('rngPipSize').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      state.pipSize = v / 100;
+      document.getElementById('txtPipSize').textContent = `${v}%`;
+    });
+    document.querySelectorAll('.pip-pos-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.pip-pos-btn').forEach(b => {
+          b.className = 'pip-pos-btn py-1 rounded bg-slate-800 text-slate-300 text-[9px] font-black';
+        });
+        btn.className = 'pip-pos-btn py-1 rounded bg-sky-600 text-white text-[9px] font-black';
+        state.pipCorner = btn.dataset.pipPos;
+      });
+    });
+
+    document.getElementById('btnMeCut').addEventListener('click', executeMeCut);
+    document.getElementById('btnMeAuto').addEventListener('click', executeMeAuto);
+
+    // Transiciones MAIN & T-Bar
+    document.querySelectorAll('.main-fx-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.main-fx-btn').forEach(b => {
+          b.classList.remove('tc-amber-active');
+          b.classList.add('bg-slate-800', 'text-slate-300');
+        });
+        btn.classList.remove('bg-slate-800', 'text-slate-300');
+        btn.classList.add('tc-amber-active');
+        state.mainFx = btn.dataset.mainFx;
+      });
+    });
+
+    document.getElementById('mainTbarSlider').addEventListener('input', (e) => {
+      if (state.mainAutoRunning) return;
+      const pct = parseInt(e.target.value, 10);
+      state.mainProgress = pct / 100;
+      document.getElementById('txtTbarPct').textContent = `${pct}%`;
+      if (pct >= 100) completeMainAuto();
+    });
+
+    document.getElementById('btnMainCut').addEventListener('click', executeMainCut);
+    document.getElementById('btnMainAuto').addEventListener('click', executeMainAuto);
+
+    document.getElementById('btnPrevTran').addEventListener('click', (e) => {
+      state.prevTranActive = !state.prevTranActive;
+      e.target.classList.toggle('tc-pvw-active', state.prevTranActive);
+      document.getElementById('pvwPrevTranBadge').classList.toggle('hidden', !state.prevTranActive);
+    });
+
+    document.getElementById('btnMasterFtb').addEventListener('click', (e) => {
+      state.ftbActive = !state.ftbActive;
+      e.target.classList.toggle('tc-ftb-blink', state.ftbActive);
+      e.target.classList.toggle('text-white', state.ftbActive);
+      updateAudioRouting();
+    });
+
+    // DSK 1: Mosca / Logo
+    document.getElementById('btnBugOnAir').addEventListener('click', (e) => {
+      state.bugOnAir = !state.bugOnAir;
+      e.target.classList.toggle('tc-pgm-active', state.bugOnAir);
+    });
+    document.getElementById('btnUploadLogo').addEventListener('click', () => {
+      document.getElementById('hiddenLogoPicker').click();
+    });
+    document.getElementById('hiddenLogoPicker').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const img = new Image();
+      img.onload = () => {
+        state.bugImage = img;
+        showToast(`Mosca cargada: ${f.name}`, '🖼️');
+      };
+      img.src = URL.createObjectURL(f);
+      e.target.value = '';
+    });
+    document.getElementById('selBugCorner').addEventListener('change', (e) => {
+      state.bugCorner = e.target.value;
+    });
+    document.getElementById('rngBugScale').addEventListener('input', (e) => {
+      state.bugScale = parseInt(e.target.value, 10) / 100;
+    });
+
+    // DSK 2: Rótulo Inferior
+    document.getElementById('btnLowerThirdOnAir').addEventListener('click', (e) => {
+      state.lowerThirdOnAir = !state.lowerThirdOnAir;
+      e.target.classList.toggle('tc-pgm-active', state.lowerThirdOnAir);
+    });
+
+    // Keyer & Chroma Key
+    document.getElementById('selKeySource').addEventListener('change', (e) => {
+      state.keySource = parseInt(e.target.value, 10);
+      updateAudioRouting();
+    });
+    document.getElementById('btnChromaActive').addEventListener('click', (e) => {
+      state.chromaOn = !state.chromaOn;
+      e.target.textContent = state.chromaOn ? 'CHROMA: ON' : 'CHROMA: OFF';
+      e.target.classList.toggle('tc-pvw-active', state.chromaOn);
+    });
+    document.getElementById('btnKeyOnAir').addEventListener('click', (e) => {
+      state.keyOnAir = !state.keyOnAir;
+      e.target.classList.toggle('tc-pgm-active', state.keyOnAir);
+      updateAudioRouting();
+    });
+    document.querySelectorAll('.key-color-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const hex = btn.dataset.keyColor;
+        state.chromaRGB = hexToRgb(hex);
+        document.getElementById('inpKeyCustomColor').value = hex;
+        document.querySelectorAll('.key-color-preset').forEach(b => b.classList.remove('border-2', 'border-white'));
+        btn.classList.add('border-2', 'border-white');
+      });
+    });
+    document.getElementById('inpKeyCustomColor').addEventListener('input', (e) => {
+      state.chromaRGB = hexToRgb(e.target.value);
+      document.querySelectorAll('.key-color-preset').forEach(b => b.classList.remove('border-2', 'border-white'));
+    });
+    document.getElementById('rngKeyTol').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      state.chromaTolerance = v;
+      document.getElementById('txtKeyTol').textContent = v;
+    });
+    document.getElementById('rngKeySoft').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      state.chromaSoftness = v;
+      document.getElementById('txtKeySoft').textContent = v;
+    });
+
+    // Modales y Modo Estudio
+    const patchModal = document.getElementById('sourcesPatchModal');
+    document.getElementById('btnOpenSources').addEventListener('click', () => {
+      renderPatchModalCards();
+      patchModal.classList.remove('hidden');
+      patchModal.classList.add('flex');
+    });
+    document.getElementById('btnCloseSourcesModal').addEventListener('click', () => {
+      patchModal.classList.add('hidden');
+      patchModal.classList.remove('flex');
+    });
+    document.getElementById('btnScanUsbCameras').addEventListener('click', () => scanUsbCameras(false));
+
+    const pwaModal = document.getElementById('pwaGuideModal');
+    document.getElementById('btnOpenPwaGuide').addEventListener('click', () => {
+      pwaModal.classList.remove('hidden');
+      pwaModal.classList.add('flex');
+    });
+    document.getElementById('btnClosePwaGuide').addEventListener('click', () => {
+      pwaModal.classList.add('hidden');
+      pwaModal.classList.remove('flex');
+    });
+
+    document.getElementById('btnOpenCleanFeed').addEventListener('click', openCleanFeed);
+    document.getElementById('btnToggleRec').addEventListener('click', toggleRecording);
+
+    document.getElementById('btnEnterStudioMode').addEventListener('click', () => {
+      document.getElementById('topHeader').classList.add('hidden');
+      document.getElementById('btnExitStudioMode').classList.remove('hidden');
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      showToast('Modo Estudio activado', '⛶');
+    });
+    document.getElementById('btnExitStudioMode').addEventListener('click', () => {
+      document.getElementById('topHeader').classList.remove('hidden');
+      document.getElementById('btnExitStudioMode').classList.add('hidden');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // Atajos de teclado (Magic Keyboard / Smart Keyboard en iPad Pro)
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); executeMainCut(); }
+      else if (e.code === 'Enter') { e.preventDefault(); executeMainAuto(); }
+      else if (e.code.startsWith('Digit')) {
+        const n = parseInt(e.code.replace('Digit', ''), 10);
+        if (n >= 1 && n <= 7) {
+          state.mainPvw = n - 1;
+          syncExclusiveBusUI();
+        }
+      }
+    });
+
+    // Arranque inicial
+    window.addEventListener('DOMContentLoaded', () => {
+      initDefaultBugLogo();
+      buildConsoleBuses();
+      buildAudioLedStrips();
+      requestWakeLock();
+      requestAnimationFrame(renderLoop);
+    });
+  </script>
+</body>
+</html>
