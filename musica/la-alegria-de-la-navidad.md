@@ -13,7 +13,7 @@ slug: la-alegria-de-la-navidad
 publicado: true
 ---
 
-## Descubre nuestro villancico creado por NoéGMedia, inspirado en la magia de la navidad andaluza.
+Descubre nuestro villancico creado por NoéGMedia, inspirado en la magia de la navidad andaluza.
 
 **Verso 1**
 
