@@ -13,3 +13,70 @@ slug: la-alegria-de-la-navidad
 publicado: true
 ---
 
+## Descubre nuestro villancico creado por NoéGMedia, inspirado en la magia de la navidad andaluza.
+
+**Verso 1**
+
+Ya se respira  
+el alma 'e navidad  
+todas las luces  
+por las calles están  
+ya no falta el turrón  
+con todos los mantecáos  
+y está zambombá  
+que no para de soná
+
+**Estribillo**
+
+La alegría de estas fiestas  
+pa celebrar la venía  
+del niño manuel  
+con toda la familia  
+la botella de aní  
+y al son de la candela  
+guitarra y panderetas  
+cantamos con felicidad.
+
+**Verso 2**
+
+Ya están algunos  
+pensando en papa noél  
+y nuestros niños  
+con los reyes magos están.  
+Melchor, Gaspar y Baltasar  
+nos traen todos los regalos  
+y al que se porte mal  
+un buen saco de carbón!
+
+**Estribillo**
+
+La alegría de estas fiestas  
+pa celebrar la venía  
+del niño manuel  
+con toda la familia  
+la botella de aní  
+y al son de la candela  
+guitarra y pandereta  
+cantamos con felicidad.
+
+**Puente**
+
+We are all happy  
+to celebrate Christmas,  
+it doesn't matter  
+if we don't speak the same language.  
+Because in Andalucía  
+we bring everything together  
+to celebrate as one  
+the Andalusian Christmas!
+
+**Estribillo**
+
+La alegría de estas fiestas  
+pa celebrar la venía  
+del niño manuel  
+con toda la familia  
+la botella de aní  
+y al son de la candela  
+guitarra y pandereta  
+cantamos con felicidad.
