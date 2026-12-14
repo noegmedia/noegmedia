@@ -65,7 +65,27 @@ function botonesHtml(meta, embed) {
 }
 
 // La letra va en texto plano: respeta los saltos de línea
-const letraHtml = texto => texto.split(/\n{2,}/).map(b => `<p>${esc(b).replace(/\n/g, '<br>')}</p>`).join('');
+// Markdown en la letra: títulos, negrita, cursiva, código, enlaces y saltos de línea
+function mdLinea(t) {
+  return esc(t)
+    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function bloqueHtml(bloque) {
+  let out = '', par = [];
+  const cerrar = () => { if (par.length) { out += `<p>${par.join('<br>')}</p>`; par = []; } };
+  bloque.split('\n').forEach(linea => {
+    const h = linea.match(/^(#{1,3}) (.+)$/);
+    if (h) { cerrar(); const n = h[1].length + 1; out += `<h${n}>${mdLinea(h[2])}</h${n}>`; }
+    else par.push(mdLinea(linea));
+  });
+  cerrar();
+  return out;
+}
+const letraHtml = texto => texto.split(/\n{2,}/).map(bloqueHtml).join('');
 
 // ─── ESTILOS ───
 const CSS = `
@@ -118,6 +138,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 .plat:hover{background:var(--verde);color:#fff}
 .letra{font-size:1rem;line-height:1.9;color:var(--gris)}
 .letra p{margin-bottom:1.2rem}
+.letra h2,.letra h3{font-size:1.2rem;font-weight:900;color:var(--negro);margin:2rem 0 .8rem}
 .pie{display:flex;gap:1rem;flex-wrap:wrap;margin-top:3rem}
 .btn{font-size:.88rem;font-weight:500;padding:.75rem 1.8rem;border-radius:100px;border:1.5px solid rgba(0,122,77,.2);color:var(--gris)}
 .btn.verde{background:var(--verde);color:#fff;border-color:var(--verde);font-weight:600}
