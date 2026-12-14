@@ -2,7 +2,7 @@
 titulo: "La alegría de la Navidad"
 fecha: 2026-12-05
 categoria: ""
-resumen: "Villancico Navideño creado por NoéGMedia"
+resumen: "Villancico navideño, con toque rumbero andaluz, en Inglés y Español, donde retratamos nuestra navidad andaluza, por NoéGMedia"
 imagen: /img/blog/la-alegria-de-la-navidad-1796736974923.jpeg
 emoji: "🎤"
 tags: "villancico, navidad,"
