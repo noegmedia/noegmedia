@@ -9,7 +9,7 @@ tags: "villancicos, flamencos"
 genero: "Villancicos"
 youtube: "https://www.youtube.com/watch?v=JWBrjCNvSfY"
 slug: navidad-en-las-calles
-publicado: false
+publicado: true
 ---
 
 Cuando llega ya diciembre,
