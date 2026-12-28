@@ -5,7 +5,7 @@ categoria: ""
 resumen: "Una canción dedicada a las mejores personas de mi vida, desde un punto de vista alegre y divertido."
 imagen: /img/blog/loca-mia-1798498808186.jpeg
 emoji: "🎤"
-genero: "Eurodance - House Pop"
+genero: "Eurodance Gaditano"
 youtube: "https://www.youtube.com/watch?v=m9ZTQqfW7_M"
 slug: loca-mia
 publicado: true
