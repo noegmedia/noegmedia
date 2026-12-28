@@ -27,6 +27,8 @@ se cantan a la madrugá.
 Para que el del Quinto Sueño,
 se despierte con alegría.
 
+**Estribillo**
+
 Pues ya estamos en Navidad,
 vamos todos a celebrarlo.
 Que es una vez al año,
@@ -51,6 +53,7 @@ una buena tardebuena.
 Y los mayores cantan,
 raspando la botella.
 
+**Estribillo**
 
 Pues ya estamos en Navidad,
 vamos todos a celebrarlo.
